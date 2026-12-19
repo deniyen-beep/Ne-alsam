@@ -16,6 +16,9 @@
 <link rel="icon" type="image/png" href="/icon-192.png">
 <link rel="manifest" href="/manifest.json">
 <title>Ne Alsam?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
 :root{
   --bg:#FFFFFF; --card:#F4F4F6; --card2:#FFFFFF; --ink:#111113; --sub:#6C6C72; --line:#E9E9EE; --chip:#EDEDF1;
@@ -281,6 +284,43 @@ textarea.in{min-height:96px;resize:vertical}
 .res-k{font-size:12px;font-weight:800;color:var(--gold);text-transform:uppercase;letter-spacing:.08em}
 
 
+/* ================= şıklık katmanı ================= */
+:root{--th-urun:linear-gradient(145deg,#F3E8FF,#FCE7F3);--th-deneyim:linear-gradient(145deg,#E0F2FE,#EDE9FE);--th-kendin:linear-gradient(145deg,#DCFCE7,#FEF9C3);--hero-th:radial-gradient(circle at 50% 35%,#FFFFFF 0%,#F3E8FF 45%,#E9D5FF 100%)}
+:root[data-theme="dark"]{--th-urun:linear-gradient(145deg,#2E1065,#500724);--th-deneyim:linear-gradient(145deg,#0C2D48,#2E1065);--th-kendin:linear-gradient(145deg,#052E16,#3F2E06);--hero-th:radial-gradient(circle at 50% 35%,#4C1D95 0%,#1E0A3C 55%,#0B0614 100%)}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--th-urun:linear-gradient(145deg,#2E1065,#500724);--th-deneyim:linear-gradient(145deg,#0C2D48,#2E1065);--th-kendin:linear-gradient(145deg,#052E16,#3F2E06);--hero-th:radial-gradient(circle at 50% 35%,#4C1D95 0%,#1E0A3C 55%,#0B0614 100%)}}
+body{font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;letter-spacing:-.005em}
+h1.big{font-size:33px;letter-spacing:-.04em}
+h1.big .grad{background:linear-gradient(100deg,#7C3AED,#C026D3 55%,#F59E0B);-webkit-background-clip:text;background-clip:text;color:transparent}
+h2.sec{font-size:20px;font-weight:800;letter-spacing:-.025em;margin:32px 0 12px}
+.q,.quizq{letter-spacing:-.035em}
+.app{padding-bottom:calc(124px + env(safe-area-inset-bottom))}
+.tabbar{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));max-width:536px;margin:0 auto;border:1px solid var(--line);border-radius:26px;padding-bottom:0;box-shadow:0 14px 40px -12px rgba(20,0,50,.35)}
+.tabbar button{height:62px;isolation:isolate;font-weight:700}
+.tabbar button.on::before{content:"";position:absolute;top:6px;width:52px;height:32px;border-radius:16px;background:var(--acc-soft);z-index:-1;animation:pop .3s ease}
+.tabbar .badge{top:6px}
+.dock{bottom:calc(78px + env(safe-area-inset-bottom))}
+.toast{bottom:calc(98px + env(safe-area-inset-bottom));border-radius:14px}
+.btn{background:linear-gradient(135deg,#6D28D9,#9333EA 60%,#C026D3);box-shadow:0 12px 26px -12px rgba(109,40,217,.75);border-radius:16px;letter-spacing:-.01em}
+.btn.ghost{background:var(--card);box-shadow:none}
+.cta{border-radius:24px;padding:20px}
+.search{height:52px;border-radius:16px}
+.tile,.day,.rh,.list{border-radius:20px}
+.coll{width:224px;height:142px;border-radius:24px;box-shadow:0 14px 26px -16px rgba(0,0,0,.55)}
+.item{border-radius:22px;padding:12px;gap:14px;align-items:center}
+.item b{font-size:15.5px;letter-spacing:-.015em}
+.item .p{color:var(--acc);font-weight:800}
+.thumb{width:76px;height:76px;border-radius:18px;font-size:36px;position:relative;overflow:hidden}
+.thumb.urun{background:var(--th-urun)}.thumb.deneyim{background:var(--th-deneyim)}.thumb.kendin{background:var(--th-kendin)}
+.thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.55),transparent 55%);pointer-events:none}
+.big-thumb{width:100%!important;height:180px;border-radius:24px;font-size:88px;position:relative;overflow:hidden;background:var(--hero-th)!important;text-shadow:0 12px 30px rgba(0,0,0,.25)}
+.big-thumb::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(246,195,91,.35),transparent 65%)}
+.sheet{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
+.sheet .box{border-radius:28px 28px 0 0}
+.shead h3{letter-spacing:-.03em}
+.shops a,.acts button,.acts a{border-radius:14px}
+.tip{border-radius:16px}
+.opt{border-radius:16px}
+.rz{border-radius:8px;font-size:10.5px}
 </style>
 </head>
 <body>
@@ -445,7 +485,7 @@ function anaCiz() {
     <div class="top"><img src="/icon-192.png" alt="" style="width:40px;height:40px;border-radius:10px">
       <div class="hi"><small>${selam()}${kullanici ? "," : ""}</small><b>${kullanici ? esc(kullanici) : "Ne Alsam?"}</b></div>
       <button class="me" style="background:${kullanici ? renk(kullanici) : "var(--chip)"};color:${kullanici ? "#fff" : "var(--sub)"}" data-act="ayarlar" aria-label="Ayarlar">${kullanici ? esc(harf(kullanici)) : ic("gear")}</button></div>
-    <h1 class="big">Bugün kimi mutlu ediyoruz?</h1>
+    <h1 class="big">Bugün kimi <span class="grad">mutlu</span> ediyoruz?</h1>
     <form class="search" id="araForm" role="search">${ic("search")}<input id="araIn" maxlength="140" placeholder="ör. ${ORNEK[0]}" enterkeyhint="search"></form>
     <button class="cta" data-act="yeni">${ic("gift")}<div><b>Hediye bul</b><span>Birkaç soruya cevap ver, fikirler gelsin</span></div><svg class="ic go" viewBox="0 0 24 24">${YOL.arrow}</svg></button>
     <div class="qa">
@@ -647,7 +687,7 @@ function linkler(f) {
   const q = encodeURIComponent(f.arama || f.ad);
   if (f.tur === "deneyim") return [["Google'da ara", "G", "#4285F4", `https://www.google.com/search?q=${q}`], ["Haritada bul", "H", "#34A853", `https://www.google.com/maps/search/${q}`]];
   if (f.tur === "kendin yap") return [["Nasıl yapılır", "▶", "#FF0033", `https://www.youtube.com/results?search_query=${encodeURIComponent((f.arama || f.ad) + " nasıl yapılır")}`], ["Malzemeleri bul", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}`]];
-  return [["Trendyol", "T", "#F27A1A", `https://www.trendyol.com/sr?q=${q}`], ["Hepsiburada", "H", "#FF6000", `https://www.hepsiburada.com/ara?q=${q}`], ["Amazon", "A", "#232F3E", `https://www.amazon.com.tr/s?k=${q}`], ["Fiyat karşılaştır", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}`]];
+  return [["Trendyol", "T", "#F27A1A", `https://www.trendyol.com/sr?q=${q}`], ["Hepsiburada", "H", "#FF6000", `https://www.hepsiburada.com/ara?q=${q}`], ["Amazon", "A", "#232F3E", `https://www.amazon.com.tr/s?k=${q}&url=search-alias%3Daps&field-keywords=${q}`], ["Fiyat karşılaştır", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}`]];
 }
 /* ---------- konuya göre uzman mağazalar ---------- */
 // ara: arama sonucuna gider (adres biçimi bilinen mağazalar); ana: mağazanın ana sayfası
@@ -683,19 +723,21 @@ const UZMAN = [
   { ad: "Kitap ve kırtasiye", k: ["kitap", "roman", "dergi", "ajanda", "defter", "kırtasiye", "dolma kalem", "kalem seti", "çizgi roman", "manga", "kitap ayracı", "kitap seti"], m: ["dr", "kitapyurdu"] },
   { ad: "Spor ve doğa", k: ["kamp", "çadır", "uyku tulumu", "yoga", "mat", "koşu", "bisiklet", "fitness", "dambıl", "dumbbell", "termos", "matara", "outdoor", "trekking", "yürüyüş", "balık", "olta", "kayak", "dağcılık", "tırmanış", "pilates", "kamp sandalyesi", "fener"], m: ["decathlon"] },
   { ad: "Spor ayakkabı ve giyim", k: ["sneaker", "spor ayakkabı", "koşu ayakkabısı", "eşofman", "forma", "spor çanta"], m: ["nike", "decathlon"] },
-  { ad: "Kozmetik ve bakım", k: ["parfüm", "makyaj", "ruj", "far paleti", "cilt bakım", "bakım seti", "serum", "krem", "nemlendirici", "kozmetik", "maske", "oje", "saç bakım", "tıraş"], m: ["sephora", "gratis", "watsons"] },
-  { ad: "Ev ve dekorasyon", k: ["mum", "dekor", "vazo", "yastık", "battaniye", "lamba", "abajur", "çerçeve", "kupa", "fincan", "bardak", "tabak", "mutfak", "raf", "ayna", "halı", "nevresim", "pike", "saksı", "organizer", "düzenleyici"], m: ["ikea"] },
+  { ad: "Kozmetik ve bakım", k: ["parfüm", "parfum", "perfume", "edp", "edt", "eau de", "cologne", "deodorant", "ruj", "skincare", "nemlendirici krem", "makyaj", "ruj", "far paleti", "cilt bakım", "bakım seti", "serum", "krem", "nemlendirici", "kozmetik", "maske", "oje", "saç bakım", "tıraş"], m: ["sephora", "gratis", "watsons"] },
+  { ad: "Ev ve dekorasyon", k: ["mum", "candle", "diffüzör", "oda kokusu", "dekor", "vazo", "yastık", "battaniye", "lamba", "abajur", "çerçeve", "kupa", "fincan", "bardak", "tabak", "mutfak", "raf", "ayna", "halı", "nevresim", "pike", "saksı", "organizer", "düzenleyici"], m: ["ikea"] },
   { ad: "Oyuncak", k: ["lego", "oyuncak", "peluş", "yapboz", "puzzle", "maket", "figür", "kutu oyunu", "zeka oyunu", "rubik"], m: ["lego", "toyzz"] },
   { ad: "Çiçek ve bitki", k: ["çiçek", "buket", "bitki", "sukulent", "orkide", "kaktüs", "teraryum", "bonsai", "gül"], m: ["ciceksepeti"] },
   { ad: "Etkinlik ve bilet", k: ["konser", "bilet", "tiyatro", "festival", "maç", "stand-up", "gösteri", "müzikal", "opera", "bale"], m: ["biletix", "passo"] }
 ];
+// Arama adresi bilinmeyen mağazalarda Google'ın "site:" aramasıyla o sitedeki ürün sayfasını bul
+const siteIciArama = (ana, metin) => `https://www.google.com/search?q=${encodeURIComponent("site:" + new URL(ana).hostname.replace(/^www\./, "") + " " + metin)}`;
 function uzmanlar(f) {
   const metin = " " + kucuk(`${f.ad} ${f.arama || ""}`).replace(/[^\p{L}\p{N}]+/gu, " ") + " ";
   const q = encodeURIComponent(f.arama || f.ad), sonuc = [], basliklar = [];
   for (const g of UZMAN) {
     if (!g.k.some(k => metin.includes(" " + k))) continue;
     basliklar.push(g.ad);
-    for (const m of g.m) if (!sonuc.some(x => x.id === m)) { const s = MAGAZA[m]; sonuc.push({ id: m, ad: s.ad, h: s.h, r: s.r, url: s.ara ? s.ara(q) : s.ana, ana: !s.ara }); }
+    for (const m of g.m) if (!sonuc.some(x => x.id === m)) { const s = MAGAZA[m]; sonuc.push({ id: m, ad: s.ad, h: s.h, r: s.r, url: s.ara ? s.ara(q) : siteIciArama(s.ana, f.arama || f.ad), ana: !s.ara }); }
     if (sonuc.length >= 4) break;
   }
   return { baslik: basliklar[0] || "", l: sonuc.slice(0, 4) };
@@ -713,9 +755,9 @@ function detayAc(k, i) {
     <div class="kv">${f.rozet && ROZ[f.rozet] ? `<span style="background:var(--acc-soft);color:var(--acc)">${ROZ[f.rozet]}</span>` : ""}${f.fiyat ? `<span>${esc(f.fiyat)}</span>` : ""}<span>${turAd(f.tur)}</span>${k === "f" && f.etiket ? `<span>${esc(f.etiket)}</span>` : ""}</div>
     ${f.neden ? `<p class="txt">${esc(f.neden)}</p>` : ""}
     ${f.dokunus ? `<div class="tip"><b>Küçük bir dokunuş</b>${esc(f.dokunus)}</div>` : ""}
-    ${uz.l.length ? `<a class="btn" style="text-decoration:none;margin-bottom:10px" href="${uz.l[0].url}" target="_blank" rel="noopener">${ic("link")}${esc(uz.l[0].ad)} sitesine git</a>
+    ${uz.l.length ? `<a class="btn" style="text-decoration:none;margin-bottom:10px" href="${uz.l[0].url}" target="_blank" rel="noopener">${ic("link")}${esc(uz.l[0].ad)} sitesinde bul</a>
     <div class="grp" style="margin-top:6px">${esc(uz.baslik)} için mağazalar</div>
-    <div class="shops">${uz.l.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><i style="background:${s.r}">${s.h || ""}</i><span style="flex:1;min-width:0">${esc(s.ad)}<small style="display:block;color:var(--sub);font-size:11px;font-weight:500">${s.ana ? "Siteye git" : "Bu ürünü ara"}</small></span></a>`).join("")}</div>` : ""}
+    <div class="shops">${uz.l.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><i style="background:${s.r}">${s.h || ""}</i><span style="flex:1;min-width:0">${esc(s.ad)}<small style="display:block;color:var(--sub);font-size:11px;font-weight:500">${s.ana ? "Sitede bul" : "Bu ürünü ara"}</small></span></a>`).join("")}</div>` : ""}
     <div class="grp" style="margin-top:${uz.l.length ? 4 : 0}px">${uz.l.length ? "Diğer yerler" : f.tur === "ürün" ? "Nereden alınır" : "Bir göz at"}</div>
     <div class="shops">${linkler(f).map(([a, h, c, u]) => `<a href="${u}" target="_blank" rel="noopener"><i style="background:${c}">${h}</i>${a}</a>`).join("")}</div>
     <div class="acts">
