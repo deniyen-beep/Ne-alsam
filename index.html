@@ -289,9 +289,15 @@ textarea.in{min-height:96px;resize:vertical}
 .hatir .hb{font-size:28px}.hatir .t{flex:1;min-width:0}.hatir b{display:block;font-size:15px}.hatir small{color:var(--sub);font-size:13px}
 .hatir .hg{font-size:13px;font-weight:800;color:var(--acc);white-space:nowrap}
 .thumb .em{position:relative;z-index:1;transition:all .3s}
+.thumb.bekle{background:linear-gradient(100deg,var(--chip) 30%,var(--card) 50%,var(--chip) 70%)!important;background-size:250% 100%!important;animation:sk 1.3s infinite linear}
+.thumb.bekle .em{opacity:0}
+.thumb.bekle::after{display:none}
+.thumb.foto{animation:fotoGel .45s ease}
+@keyframes fotoGel{from{opacity:.2;filter:blur(6px)}}
 .thumb.foto{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#fff!important}
 .thumb.foto .em{position:absolute;right:5px;bottom:5px;font-size:15px;line-height:1;padding:4px;border-radius:9px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
 .thumb.foto::after{opacity:.25}
+.thumb.foto .em{display:none!important}
 .big-thumb.foto{text-shadow:none}
 .big-thumb.foto::before{display:none}
 .big-thumb.foto .em{font-size:22px;right:10px;bottom:10px;padding:6px;border-radius:12px}
@@ -703,7 +709,8 @@ function favDegis(f, ist) {
 let gorselOnbellek = oku("na-gorsel2", {});
 const gorselSorgu = f => String(f.gorsel || f.arama || f.ad || "").slice(0, 80);
 const gorselAnahtar = f => kucuk(gorselSorgu(f));
-function thumbHTML(f, cls) { return `<div class="${cls}" data-g="${esc(gorselAnahtar(f))}" data-gq="${esc(gorselSorgu(f))}"><span class="em">${esc(f.emoji || "🎁")}</span></div>`; }
+function thumbHTML(f, cls) { const a = gorselAnahtar(f), bekle = gorselOnbellek[a] !== null; return `<div class="${cls}${bekle ? " bekle" : ""}" data-g="${esc(a)}" data-gq="${esc(gorselSorgu(f))}"><span class="em">${esc(f.emoji || "🎁")}</span></div>`; }
+const bekleBitir = a => document.querySelectorAll(`[data-g="${CSS.escape(a)}"]`).forEach(x => x.classList.remove("bekle"));
 const BOS_KELIME = new Set(["the", "and", "for", "with", "set", "gift", "kit", "mini", "pro", "new", "edition", "bir", "ile", "için", "seti"]);
 const kelimeler = s => kucuk(s).replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter(w => w.length > 2 && !BOS_KELIME.has(w));
 async function jsonAl(url) { const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -743,7 +750,7 @@ function gorselBul(q) {
   if (gorselBekleyen.has(a)) return gorselBekleyen.get(a);
   const p = new Promise(ok => gorselKuyruk.push(async () => {
     let s = null, hataVar = false;
-    for (const fn of [wikiGorsel, pexelsGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
+    for (const fn of [pexelsGorsel, wikiGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
     if (s && !/^https:\/\//.test(s.url)) s = null;
     if (s || !hataVar) { gorselOnbellek[a] = s; const k = Object.keys(gorselOnbellek); if (k.length > 300) delete gorselOnbellek[k[0]]; yaz("na-gorsel2", gorselOnbellek); }
     gorselBekleyen.delete(a); ok(s);
@@ -752,17 +759,23 @@ function gorselBul(q) {
 }
 function gorselCalistir() { while (gorselAktif < 3 && gorselKuyruk.length) { gorselAktif++; gorselKuyruk.shift()().finally(() => { gorselAktif--; gorselCalistir(); }); } }
 function gorselUygula(el, s) {
-  if (!s) return;
+  if (!s) { bekleBitir(el.dataset.g); return; }
   const img = new Image();
   img.onload = () => {
-    document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); });
+    document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); x.classList.remove("bekle"); });
     document.querySelectorAll(`[data-gk="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.innerHTML = `Temsilî görsel · <a href="${esc(s.sayfa)}" target="_blank" rel="noopener">${esc(s.kaynak)}</a>`; });
   };
-  img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel2", gorselOnbellek); };
+  img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel2", gorselOnbellek); bekleBitir(el.dataset.g); };
   img.src = s.url;
 }
 function gorselleriYukle() {
-  document.querySelectorAll("[data-g]:not([data-gd])").forEach(el => { el.dataset.gd = "1"; if (el.dataset.gq) gorselBul(el.dataset.gq).then(s => gorselUygula(el, s)); });
+  document.querySelectorAll("[data-g]:not([data-gd])").forEach(el => {
+    el.dataset.gd = "1";
+    if (!el.dataset.gq) return bekleBitir(el.dataset.g);
+    // çok uzun sürerse (yavaş internet) emojiyi göster, fotoğraf gelince yine yerleşir
+    setTimeout(() => bekleBitir(el.dataset.g), 9000);
+    gorselBul(el.dataset.gq).then(s => gorselUygula(el, s));
+  });
 }
 let gorselZaman = null;
 new MutationObserver(() => { clearTimeout(gorselZaman); gorselZaman = setTimeout(gorselleriYukle, 60); }).observe(document.body, { childList: true, subtree: true });

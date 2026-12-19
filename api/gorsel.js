@@ -11,7 +11,7 @@ async function unsplash(q, anahtar) {
   if (!r.ok) { console.error("Unsplash hatası:", r.status); return { hata: true }; }
   const f = ((await r.json()).results || [])[0];
   if (!f?.urls) return null;
-  return { url: f.urls.small || f.urls.regular, sayfa: `${f.links?.html || "https://unsplash.com"}?${UTM}`, kaynak: "Unsplash", fotografci: String(f.user?.name || "").slice(0, 60) };
+  return { url: f.urls.raw ? `${f.urls.raw}${f.urls.raw.includes("?") ? "&" : "?"}w=600&h=600&fit=crop&crop=entropy&q=80&auto=format` : (f.urls.small || f.urls.regular), sayfa: `${f.links?.html || "https://unsplash.com"}?${UTM}`, kaynak: "Unsplash", fotografci: String(f.user?.name || "").slice(0, 60) };
 }
 
 async function pexels(q, anahtar) {
