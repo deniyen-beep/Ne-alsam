@@ -728,9 +728,9 @@ async function commonsGorsel(q) { // genel nesneler: özgür lisanslı fotoğraf
   }
   return null;
 }
-async function pexelsGorsel(q) { // şık stok fotoğraflar: Ne Alsam'ın kendi sunucusu üzerinden (anahtar orada)
+async function pexelsGorsel(q) { // şık stok fotoğraflar (Unsplash / Pexels): Ne Alsam'ın kendi sunucusu üzerinden (anahtar orada)
   const j = await jsonAl(`/api/gorsel?q=${encodeURIComponent(q)}`);
-  return j?.url ? { url: j.url, kaynak: j.fotografci ? `${j.fotografci} · Pexels` : "Pexels", sayfa: j.sayfa || "https://www.pexels.com" } : null;
+  return j?.url ? { url: j.url, kaynak: j.fotografci ? `${j.fotografci} · ${j.kaynak || "Unsplash"}` : (j.kaynak || "Unsplash"), sayfa: j.sayfa || "https://unsplash.com" } : null;
 }
 async function openverseGorsel(q) { // yedek
   const j = await jsonAl(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=5&mature=false`);
