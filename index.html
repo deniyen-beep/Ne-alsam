@@ -285,6 +285,15 @@ textarea.in{min-height:96px;resize:vertical}
 
 
 /* ================= şıklık katmanı ================= */
+.thumb .em{position:relative;z-index:1;transition:all .3s}
+.thumb.foto{background-size:cover!important;background-position:center!important;background-repeat:no-repeat!important;background-color:#fff!important}
+.thumb.foto .em{position:absolute;right:5px;bottom:5px;font-size:15px;line-height:1;padding:4px;border-radius:9px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+.thumb.foto::after{opacity:.25}
+.big-thumb.foto{text-shadow:none}
+.big-thumb.foto::before{display:none}
+.big-thumb.foto .em{font-size:22px;right:10px;bottom:10px;padding:6px;border-radius:12px}
+.kredi{font-size:11px;color:var(--sub);text-align:right;margin:-8px 4px 12px;min-height:4px}
+.kredi a{color:var(--sub)}
 :root{--th-urun:linear-gradient(145deg,#F3E8FF,#FCE7F3);--th-deneyim:linear-gradient(145deg,#E0F2FE,#EDE9FE);--th-kendin:linear-gradient(145deg,#DCFCE7,#FEF9C3);--hero-th:radial-gradient(circle at 50% 35%,#FFFFFF 0%,#F3E8FF 45%,#E9D5FF 100%)}
 :root[data-theme="dark"]{--th-urun:linear-gradient(145deg,#2E1065,#500724);--th-deneyim:linear-gradient(145deg,#0C2D48,#2E1065);--th-kendin:linear-gradient(145deg,#052E16,#3F2E06);--hero-th:radial-gradient(circle at 50% 35%,#4C1D95 0%,#1E0A3C 55%,#0B0614 100%)}
 @media (prefers-color-scheme: dark){:root:not([data-theme="light"]){--th-urun:linear-gradient(145deg,#2E1065,#500724);--th-deneyim:linear-gradient(145deg,#0C2D48,#2E1065);--th-kendin:linear-gradient(145deg,#052E16,#3F2E06);--hero-th:radial-gradient(circle at 50% 35%,#4C1D95 0%,#1E0A3C 55%,#0B0614 100%)}}
@@ -312,7 +321,9 @@ h2.sec{font-size:20px;font-weight:800;letter-spacing:-.025em;margin:32px 0 12px}
 .thumb{width:76px;height:76px;border-radius:18px;font-size:36px;position:relative;overflow:hidden}
 .thumb.urun{background:var(--th-urun)}.thumb.deneyim{background:var(--th-deneyim)}.thumb.kendin{background:var(--th-kendin)}
 .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.55),transparent 55%);pointer-events:none}
-.big-thumb{width:100%!important;height:180px;border-radius:24px;font-size:88px;position:relative;overflow:hidden;background:var(--hero-th)!important;text-shadow:0 12px 30px rgba(0,0,0,.25)}
+.big-thumb{width:100%!important;height:180px;border-radius:24px;font-size:88px;position:relative;overflow:hidden;text-shadow:0 12px 30px rgba(0,0,0,.25)}
+.big-thumb:not(.foto){background:var(--hero-th)!important}
+.big-thumb.foto{height:220px;background-size:contain!important}
 .big-thumb::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(246,195,91,.35),transparent 65%)}
 .sheet{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .sheet .box{border-radius:28px 28px 0 0}
@@ -669,7 +680,7 @@ const rozet = f => f.rozet && ROZ[f.rozet] ? `<span class="rz rz-${f.rozet.repla
 function urunKarti(f, i, k, alt) {
   const ts = turSinif(f.tur);
   return `<div class="item">${rozet(f)}<button style="display:flex;gap:13px;flex:1;text-align:left;min-width:0;${f.rozet && ROZ[f.rozet] ? "padding-top:14px" : ""}" data-act="detay" data-k="${k}" data-i="${i}">
-    <div class="thumb ${ts}">${esc(f.emoji || "🎁")}</div>
+    ${thumbHTML(f, "thumb " + ts)}
     <div class="t"><b>${esc(f.ad)}</b><div class="p">${esc(f.fiyat || "")}<span class="tag ${ts}">${turAd(f.tur)}</span></div><small>${esc(alt || f.neden || "")}</small></div></button>
     <button class="fav ${favMi(f) ? "on" : ""}" data-act="fav" data-k="${k}" data-i="${i}" aria-label="Kaydet">${ic("heart")}</button></div>`;
 }
@@ -680,6 +691,70 @@ function favDegis(f, ist) {
   else { const { ist: _, ...temiz } = f; favs.unshift({ ...temiz, etiket: etiketYap(ist), kisiId: ist.kisiId || "", kime: ist.kime, isim: ist.isim, gun: ist.gun, serbest: ist.serbest || "" }); toast("Kaydedildi"); }
   kaydet(); sekmeCiz();
 }
+
+/* ---------- gerçek ürün görselleri (Wikipedia / Commons / Openverse; anahtarsız, telefondan yüklenir) ---------- */
+let gorselOnbellek = oku("na-gorsel", {});
+const gorselSorgu = f => String(f.gorsel || f.arama || f.ad || "").slice(0, 80);
+const gorselAnahtar = f => kucuk(gorselSorgu(f));
+function thumbHTML(f, cls) { return `<div class="${cls}" data-g="${esc(gorselAnahtar(f))}" data-gq="${esc(gorselSorgu(f))}"><span class="em">${esc(f.emoji || "🎁")}</span></div>`; }
+const BOS_KELIME = new Set(["the", "and", "for", "with", "set", "gift", "kit", "mini", "pro", "new", "edition", "bir", "ile", "için", "seti"]);
+const kelimeler = s => kucuk(s).replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter(w => w.length > 2 && !BOS_KELIME.has(w));
+async function jsonAl(url) { const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return r.json(); }
+const sayfaSirasi = j => Object.values(j?.query?.pages || {}).sort((a, b) => (a.index || 0) - (b.index || 0));
+async function wikiGorsel(q) { // markalı ürünler: makale görseli, başlık arananla örtüşmeli
+  const j = await jsonAl(`https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrsearch=${encodeURIComponent(q)}&gsrlimit=4&prop=pageimages&piprop=thumbnail&pithumbsize=480`);
+  const ks = kelimeler(q);
+  for (const s of sayfaSirasi(j)) {
+    if (!s.thumbnail?.source) continue;
+    const ortak = ks.filter(k => kelimeler(s.title).includes(k)).length;
+    if (ks.length && ortak >= Math.min(2, ks.length)) return { url: s.thumbnail.source, kaynak: "Wikipedia", sayfa: `https://en.wikipedia.org/wiki/${encodeURIComponent(s.title.replace(/ /g, "_"))}` };
+  }
+  return null;
+}
+async function commonsGorsel(q) { // genel nesneler: özgür lisanslı fotoğraflar
+  const j = await jsonAl(`https://commons.wikimedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrnamespace=6&gsrsearch=${encodeURIComponent(q + " filetype:bitmap")}&gsrlimit=6&prop=imageinfo&iiprop=url|mime&iiurlwidth=480`);
+  const ks = kelimeler(q);
+  for (const s of sayfaSirasi(j)) {
+    const ii = s.imageinfo?.[0];
+    if (!ii?.thumburl || !/jpe?g|png|webp/.test(ii.mime || "")) continue;
+    if (ks.some(k => kelimeler(s.title).includes(k))) return { url: ii.thumburl, kaynak: "Wikimedia Commons", sayfa: ii.descriptionurl };
+  }
+  return null;
+}
+async function openverseGorsel(q) { // yedek
+  const j = await jsonAl(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=5&mature=false`);
+  const r = (j?.results || []).find(x => x.thumbnail || x.url);
+  return r ? { url: r.thumbnail || r.url, kaynak: "Openverse", sayfa: r.foreign_landing_url || r.url } : null;
+}
+const gorselBekleyen = new Map(); let gorselAktif = 0; const gorselKuyruk = [];
+function gorselBul(q) {
+  const a = kucuk(q); if (a in gorselOnbellek) return Promise.resolve(gorselOnbellek[a]);
+  if (gorselBekleyen.has(a)) return gorselBekleyen.get(a);
+  const p = new Promise(ok => gorselKuyruk.push(async () => {
+    let s = null, hataVar = false;
+    for (const fn of [wikiGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
+    if (s && !/^https:\/\//.test(s.url)) s = null;
+    if (s || !hataVar) { gorselOnbellek[a] = s; const k = Object.keys(gorselOnbellek); if (k.length > 300) delete gorselOnbellek[k[0]]; yaz("na-gorsel", gorselOnbellek); }
+    gorselBekleyen.delete(a); ok(s);
+  }));
+  gorselBekleyen.set(a, p); gorselCalistir(); return p;
+}
+function gorselCalistir() { while (gorselAktif < 3 && gorselKuyruk.length) { gorselAktif++; gorselKuyruk.shift()().finally(() => { gorselAktif--; gorselCalistir(); }); } }
+function gorselUygula(el, s) {
+  if (!s) return;
+  const img = new Image();
+  img.onload = () => {
+    document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); });
+    document.querySelectorAll(`[data-gk="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.innerHTML = `Temsilî görsel · <a href="${esc(s.sayfa)}" target="_blank" rel="noopener">${esc(s.kaynak)}</a>`; });
+  };
+  img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel", gorselOnbellek); };
+  img.src = s.url;
+}
+function gorselleriYukle() {
+  document.querySelectorAll("[data-g]:not([data-gd])").forEach(el => { el.dataset.gd = "1"; if (el.dataset.gq) gorselBul(el.dataset.gq).then(s => gorselUygula(el, s)); });
+}
+let gorselZaman = null;
+new MutationObserver(() => { clearTimeout(gorselZaman); gorselZaman = setTimeout(gorselleriYukle, 60); }).observe(document.body, { childList: true, subtree: true });
 
 /* ---------- fikir ayrıntısı ---------- */
 let acik = null;
@@ -751,7 +826,7 @@ function detayAc(k, i) {
   const kisi = kisiler.find(x => x.id === kisiId);
   const alindi = kisi?.alinan?.some(a => kucuk(a.ad) === kucuk(f.ad));
   sheetAc(`<div class="shead"><h3>${esc(f.ad)}</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div>
-    <div class="big-thumb thumb ${ts}">${esc(f.emoji || "🎁")}</div>
+    ${thumbHTML(f, "big-thumb thumb " + ts)}<div class="kredi" data-gk="${esc(gorselAnahtar(f))}"></div>
     <div class="kv">${f.rozet && ROZ[f.rozet] ? `<span style="background:var(--acc-soft);color:var(--acc)">${ROZ[f.rozet]}</span>` : ""}${f.fiyat ? `<span>${esc(f.fiyat)}</span>` : ""}<span>${turAd(f.tur)}</span>${k === "f" && f.etiket ? `<span>${esc(f.etiket)}</span>` : ""}</div>
     ${f.neden ? `<p class="txt">${esc(f.neden)}</p>` : ""}
     ${f.dokunus ? `<div class="tip"><b>Küçük bir dokunuş</b>${esc(f.dokunus)}</div>` : ""}
@@ -824,7 +899,7 @@ function kisiDetayAc(id) {
     ${dg ? `<div class="note-row" style="margin:0 0 14px">${ic("cal")}<span>${esc(dg)}</span></div>` : ""}
     ${k.ilgi?.length ? `<div class="grp" style="margin-top:0">Sevdikleri</div><div class="pills">${k.ilgi.map(i => `<span class="pill sm">${esc(i)}</span>`).join("")}</div>` : ""}
     ${k.not ? `<div class="grp">Not</div><p class="txt">${esc(k.not)}</p>` : ""}
-    ${k.istek?.length ? `<div class="grp">İstek listesi</div>${k.istek.map(x => `<div class="item"><div class="thumb urun">${esc(x.emoji || "🎁")}</div><div class="t"><b>${esc(x.ad)}</b>${x.fiyat ? `<div class="p">${esc(x.fiyat)}</div>` : ""}${x.not ? `<small>${esc(x.not)}</small>` : ""}</div>${x.link ? `<a class="fav" href="${esc(x.link)}" target="_blank" rel="noopener">${ic("link")}</a>` : ""}</div>`).join("")}` : ""}
+    ${k.istek?.length ? `<div class="grp">İstek listesi</div>${k.istek.map(x => `<div class="item">${thumbHTML(x, "thumb urun")}<div class="t"><b>${esc(x.ad)}</b>${x.fiyat ? `<div class="p">${esc(x.fiyat)}</div>` : ""}${x.not ? `<small>${esc(x.not)}</small>` : ""}</div>${x.link ? `<a class="fav" href="${esc(x.link)}" target="_blank" rel="noopener">${ic("link")}</a>` : ""}</div>`).join("")}` : ""}
     <div class="grp">Aldığın hediyeler</div>
     ${k.alinan?.length ? `<div class="list">${k.alinan.map((a, i) => `<div class="row"><div class="t"><b>${esc(a.ad)}</b><small>${esc(a.tarih)}</small></div><button data-act="alinanSil" data-id="${k.id}" data-i="${i}" aria-label="Sil" style="color:var(--sub)">${ic("trash")}</button></div>`).join("")}</div>` : `<p class="lead">Henüz yok. Bir fikirde "Bunu aldım"a basınca buraya eklenir ve bir daha önerilmez.</p>`}
     <button class="btn" style="margin-top:18px" data-act="kisiAra" data-id="${k.id}">${ic("gift")}${esc(k.ad)} için hediye bul</button>
@@ -1025,7 +1100,7 @@ let listeSekme = "kayit";
 function istekHTML() {
   return `<p class="lead" style="margin-top:12px">İstediğin şeyleri ekle, linkini paylaş. Sana hediye alacak olanlar buradan seçsin.</p>
     <div class="acts" style="margin:14px 0"><button data-act="istekForm">${ic("plus")}Ekle</button><button data-act="istekPaylas" style="color:var(--acc)">${ic("share")}Listeyi paylaş</button></div>
-    ${istekListem.length ? istekListem.map(x => `<div class="item"><button style="display:flex;gap:13px;flex:1;text-align:left;min-width:0" data-act="istekForm" data-id="${x.id}"><div class="thumb urun">${esc(x.emoji || "🎁")}</div><div class="t"><b>${esc(x.ad)}</b>${x.fiyat ? `<div class="p">${esc(x.fiyat)}</div>` : ""}${x.not ? `<small>${esc(x.not)}</small>` : ""}</div></button>${x.link ? `<a class="fav" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="Bağlantı">${ic("link")}</a>` : ""}</div>`).join("")
+    ${istekListem.length ? istekListem.map(x => `<div class="item"><button style="display:flex;gap:13px;flex:1;text-align:left;min-width:0" data-act="istekForm" data-id="${x.id}">${thumbHTML(x, "thumb urun")}<div class="t"><b>${esc(x.ad)}</b>${x.fiyat ? `<div class="p">${esc(x.fiyat)}</div>` : ""}${x.not ? `<small>${esc(x.not)}</small>` : ""}</div></button>${x.link ? `<a class="fav" href="${esc(x.link)}" target="_blank" rel="noopener" aria-label="Bağlantı">${ic("link")}</a>` : ""}</div>`).join("")
       : `<div class="empty">${ic("list")}<b>Listen boş</b>İstediğin bir şeyi ekle ya da kendine fikir bul, beğendiklerini buraya ekle.<br><button class="btn" data-act="kendime">${ic("gift")}Kendime fikir bul</button></div>`}`;
 }
 function istekFormAc(id) {
@@ -1058,7 +1133,7 @@ function listeGoster(veri) {
   wlVeri = veri; const al = oku(wlAnahtar(), []);
   tamAc("wlEkran", `${tamUst("İstek listesi")}
     <div class="hero"><b>${veri.a ? esc(veri.a) + " şunları istiyor" : "Arkadaşın şunları istiyor"}</b><span>Birini seç, "Ben alıyorum" de. Aynı şeyi iki kişi almasın diye diğerlerine de haber ver.</span></div>
-    ${veri.i.map((x, n) => `<div class="item"><div class="thumb urun">${esc(x[4] || "🎁")}</div><div class="t" style="padding-right:0"><b>${esc(x[0])}</b>${x[1] ? `<div class="p">${esc(x[1])}</div>` : ""}${x[3] ? `<small>${esc(x[3])}</small>` : ""}
+    ${veri.i.map((x, n) => `<div class="item">${thumbHTML({ ad: x[0], emoji: x[4] }, "thumb urun")}<div class="t" style="padding-right:0"><b>${esc(x[0])}</b>${x[1] ? `<div class="p">${esc(x[1])}</div>` : ""}${x[3] ? `<small>${esc(x[3])}</small>` : ""}
       <div class="acts" style="margin-top:10px">${x[2] && /^https?:\/\//i.test(x[2]) ? `<a href="${esc(x[2])}" target="_blank" rel="noopener">${ic("link")}Bak</a>` : `<a href="https://www.google.com/search?tbm=shop&q=${encodeURIComponent(x[0])}" target="_blank" rel="noopener">${ic("search")}Ara</a>`}
       <button class="${al.includes(n) ? "on" : ""}" data-act="wlAl" data-i="${n}">${ic("check")}${al.includes(n) ? "Ben alıyorum" : "Bunu alacağım"}</button>
       ${al.includes(n) ? `<button class="wide" data-act="wlHaber" data-i="${n}">${ic("share")}Diğerlerine haber ver</button>` : ""}</div></div></div>`).join("")}
