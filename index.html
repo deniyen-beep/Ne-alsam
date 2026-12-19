@@ -700,7 +700,7 @@ function favDegis(f, ist) {
 }
 
 /* ---------- gerçek ürün görselleri (Wikipedia / Commons / Openverse; anahtarsız, telefondan yüklenir) ---------- */
-let gorselOnbellek = oku("na-gorsel", {});
+let gorselOnbellek = oku("na-gorsel2", {});
 const gorselSorgu = f => String(f.gorsel || f.arama || f.ad || "").slice(0, 80);
 const gorselAnahtar = f => kucuk(gorselSorgu(f));
 function thumbHTML(f, cls) { return `<div class="${cls}" data-g="${esc(gorselAnahtar(f))}" data-gq="${esc(gorselSorgu(f))}"><span class="em">${esc(f.emoji || "🎁")}</span></div>`; }
@@ -728,6 +728,10 @@ async function commonsGorsel(q) { // genel nesneler: özgür lisanslı fotoğraf
   }
   return null;
 }
+async function pexelsGorsel(q) { // şık stok fotoğraflar: Ne Alsam'ın kendi sunucusu üzerinden (anahtar orada)
+  const j = await jsonAl(`/api/gorsel?q=${encodeURIComponent(q)}`);
+  return j?.url ? { url: j.url, kaynak: j.fotografci ? `${j.fotografci} · Pexels` : "Pexels", sayfa: j.sayfa || "https://www.pexels.com" } : null;
+}
 async function openverseGorsel(q) { // yedek
   const j = await jsonAl(`https://api.openverse.org/v1/images/?q=${encodeURIComponent(q)}&page_size=5&mature=false`);
   const r = (j?.results || []).find(x => x.thumbnail || x.url);
@@ -739,9 +743,9 @@ function gorselBul(q) {
   if (gorselBekleyen.has(a)) return gorselBekleyen.get(a);
   const p = new Promise(ok => gorselKuyruk.push(async () => {
     let s = null, hataVar = false;
-    for (const fn of [wikiGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
+    for (const fn of [wikiGorsel, pexelsGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
     if (s && !/^https:\/\//.test(s.url)) s = null;
-    if (s || !hataVar) { gorselOnbellek[a] = s; const k = Object.keys(gorselOnbellek); if (k.length > 300) delete gorselOnbellek[k[0]]; yaz("na-gorsel", gorselOnbellek); }
+    if (s || !hataVar) { gorselOnbellek[a] = s; const k = Object.keys(gorselOnbellek); if (k.length > 300) delete gorselOnbellek[k[0]]; yaz("na-gorsel2", gorselOnbellek); }
     gorselBekleyen.delete(a); ok(s);
   }));
   gorselBekleyen.set(a, p); gorselCalistir(); return p;
@@ -754,7 +758,7 @@ function gorselUygula(el, s) {
     document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); });
     document.querySelectorAll(`[data-gk="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.innerHTML = `Temsilî görsel · <a href="${esc(s.sayfa)}" target="_blank" rel="noopener">${esc(s.kaynak)}</a>`; });
   };
-  img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel", gorselOnbellek); };
+  img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel2", gorselOnbellek); };
   img.src = s.url;
 }
 function gorselleriYukle() {

@@ -7,12 +7,13 @@ import hediye from "./api/hediye.js";
 import kart from "./api/kart.js";
 import ilgi from "./api/ilgi.js";
 import takvim from "./api/takvim.js";
+import gorsel from "./api/gorsel.js";
 
 const PORT = process.env.PORT || 3000;
 const TYPES = { ".jpg": "image/jpeg", ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".json": "application/json", ".png": "image/png" };
 
 http.createServer(async (req, res) => {
-  const api = req.url.startsWith("/api/hediye") ? hediye : req.url.startsWith("/api/kart") ? kart : req.url.startsWith("/api/ilgi") ? ilgi : req.url.startsWith("/api/takvim") ? takvim : null;
+  const api = req.url.startsWith("/api/hediye") ? hediye : req.url.startsWith("/api/kart") ? kart : req.url.startsWith("/api/ilgi") ? ilgi : req.url.startsWith("/api/takvim") ? takvim : req.url.startsWith("/api/gorsel") ? gorsel : null;
   if (api) {
     req.query = Object.fromEntries(new URL(req.url, "http://x").searchParams);
     let raw = "";
