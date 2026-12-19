@@ -1,7 +1,7 @@
 // Ne Alsam? — service worker
 // Uygulama kabuğunu önbelleğe alır; böylece telefona "yüklenebilir" ve internet yokken de açılır.
 // Kural: her zaman önce internetteki EN YENİ sürüm; internet yoksa son kaydedilen sürüm.
-const CACHE = "na-v9";
+const CACHE = "na-v10";
 const SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -35,4 +35,10 @@ self.addEventListener("fetch", e => {
       return res;
     }).catch(() => caches.match(sayfa ? "/" : req).then(r => r || caches.match("/")))
   );
+});
+
+// Doğum günü hatırlatmasına dokununca uygulamayı aç
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => l.length ? l[0].focus() : self.clients.openWindow("/")));
 });

@@ -25,6 +25,9 @@ istersen yanına koyacağın **kart notunu** da yazsın.
 - **Takvime ekle:** doğum günleri 1 hafta önceden hatırlatmalı takvim dosyası (`api/takvim.js`, bu projede)
 - **Kart görseli:** kart notunu paylaşılabilir bir görsele çevir
 - **Hediye rehberi:** kısa ipucu yazıları
+- **Gerçek ürün fotoğrafları:** Wikipedia / Wikimedia Commons / Openverse'ten (anahtarsız, telefondan yüklenir)
+- **Bana uygun değil:** beğenilmeyen fikir çıkar, sebebi sonraki aramalarda yapay zekâya söylenir
+- **Doğum günü hatırlatmaları:** 1 hafta kala ana sayfada kart; izin verilirse uygulama açılınca bildirim
 - Beyaz / Siyah / Otomatik görünüm; veriler sadece telefonun kendisinde saklanır
 
 > Not: Yapay zekâ istekleri şimdilik Dolapta Ne Var projesinin `/api/hediye` ve `/api/kart` servislerine gider
@@ -53,3 +56,14 @@ GEMINI_API_KEY=anahtarın npm run dev
 ## 4. İnsanlar nasıl yükler?
 - **Android (Chrome):** sayfadaki **📲 Uygulamayı telefonuna yükle** düğmesi.
 - **iPhone (Safari):** Paylaş ⬆️ → **Ana Ekrana Ekle**.
+
+## Testler
+```
+node server.js &
+npm test
+```
+`tests/e2e.cjs` uygulamayı telefon boyutunda açar, yapay zekâ cevaplarını taklit eder ve ana akışları dener.
+GitHub'da her güncellemede `.github/workflows/test.yml` ile otomatik çalışır.
+
+## Ziyaretçi sayısı (Vercel Analytics)
+Vercel → ne-alsam projesi → **Analytics** → **Enable**. Kod hazır, açınca ziyaretçiler görünmeye başlar.

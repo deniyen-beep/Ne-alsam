@@ -1,0 +1,21 @@
+name: Testler
+on:
+  push:
+    branches: [main]
+  pull_request:
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Playwright kur
+        run: npm install --no-save playwright@1.49.1 && npx playwright install --with-deps chromium
+      - name: Uygulamayı başlat ve test et
+        run: |
+          node server.js &
+          sleep 2
+          node tests/e2e.cjs
