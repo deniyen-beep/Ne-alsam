@@ -290,7 +290,12 @@ textarea.in{min-height:96px;resize:vertical}
 .hatir .hg{font-size:13px;font-weight:800;color:var(--acc);white-space:nowrap}
 .thumb .em{position:relative;z-index:1;transition:all .3s}
 .thumb.bekle{background:linear-gradient(100deg,var(--chip) 30%,var(--card) 50%,var(--chip) 70%)!important;background-size:250% 100%!important;animation:sk 1.3s infinite linear}
-.thumb.bekle .em{opacity:0}
+.thumb .ikon{display:none;position:absolute;inset:0;align-items:center;justify-content:center;color:var(--acc)}
+.thumb .ikon .ic{width:38%;height:38%;stroke-width:1.5;opacity:.85}
+.thumb.yok .ikon{display:flex}
+.slot .ic{width:64px;height:64px;color:#E9D5FF;stroke-width:1.4}
+.slot.foto{background-size:cover!important;background-position:center!important}
+.hatir .hb .ic{width:28px;height:28px;color:var(--acc)}
 .thumb.bekle::after{display:none}
 .thumb.foto{animation:fotoGel .45s ease}
 @keyframes fotoGel{from{opacity:.2;filter:blur(6px)}}
@@ -332,7 +337,7 @@ h2.sec{font-size:20px;font-weight:800;letter-spacing:-.025em;margin:32px 0 12px}
 .thumb::after{content:"";position:absolute;inset:0;background:radial-gradient(circle at 28% 18%,rgba(255,255,255,.55),transparent 55%);pointer-events:none}
 .big-thumb{width:100%!important;height:180px;border-radius:24px;font-size:88px;position:relative;overflow:hidden;text-shadow:0 12px 30px rgba(0,0,0,.25)}
 .big-thumb:not(.foto){background:var(--hero-th)!important}
-.big-thumb.foto{height:220px;background-size:contain!important}
+.big-thumb.foto{height:260px;background-size:cover!important}
 .big-thumb::before{content:"";position:absolute;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,rgba(246,195,91,.35),transparent 65%)}
 .sheet{backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px)}
 .sheet .box{border-radius:28px 28px 0 0}
@@ -641,6 +646,10 @@ function istekYap(f, haric) {
 /* ---------- arka planda önceden hazırlama: "Fikirleri göster"e basınca hazır olsun ---------- */
 let onceki = null, onceZaman = null;
 const formAnahtar = f => JSON.stringify([f.kime, f.yas, f.cinsiyet, f.gun, f.butce, [...(f.ilgi || [])].sort(), [...(f.tarz || [])].sort(), [...(f.turler || [])].sort(), !!f.acil, (f.not || "").trim(), f.kisiId || "", f.serbest || ""]);
+function fotolariHazirla(liste, ms = 2500) {
+  const yukle = s => s ? new Promise(ok => { const i = new Image(); i.onload = i.onerror = ok; i.src = s.url; }) : null;
+  return Promise.race([Promise.all((liste || []).map(f => gorselBul(gorselSorgu(f)).then(yukle))), new Promise(o => setTimeout(o, ms))]);
+}
 function fotolariIsit(j) { for (const f of j?.fikirler || []) gorselBul(gorselSorgu(f)).then(s => { if (s) new Image().src = s.url; }); }
 function oncedenHazirla(form, gecikme = 1100) {
   clearTimeout(onceZaman);
@@ -680,6 +689,8 @@ async function ara(dahaFazla) {
     if (benim !== sonuc) return;
     const yeni = (j.fikirler || []).map(duzelt).filter(f => !sonuc.fikirler.some(x => kucuk(x.ad) === kucuk(f.ad)));
     if (!yeni.length && !dahaFazla) throw new Error("Bu sefer fikir çıkmadı, bir daha dene.");
+    await fotolariHazirla(yeni);
+    if (benim !== sonuc) return;
     sonuc.fikirler.push(...yeni); sonuc.durum = "tamam"; sonuc.hata = ""; if (j.aci) sonuc.aci = j.aci; gorulduEkle(yeni);
   } catch (e) {
     if (benim !== sonuc) return;
@@ -717,13 +728,13 @@ function sonucCiz() {
   const say = t => s.fikirler.filter(f => !t || f.tur === t).length;
   v.innerHTML = ust + `
     <div class="filt">${[["", "Tümü"], ...TUR].map(([t, a]) => `<button class="pill sm ${s.filtre === t ? "on" : ""}" data-act="filtre" data-v="${t}">${a} ${say(t)}</button>`).join("")}</div>
-    ${s.istek.serbest ? `<p class="lead" style="margin-top:12px">"${esc(s.istek.serbest)}"</p>` : ""}${s.aci ? `<div class="aci">💡 Bu seferki bakış: ${esc(s.aci)}</div>` : ""}<div class="sortline"><span>${l.length} fikir</span><select id="sira" aria-label="Sırala"><option value="">Önerilen</option><option value="artan" ${s.sira === "artan" ? "selected" : ""}>Ucuzdan pahalıya</option><option value="azalan" ${s.sira === "azalan" ? "selected" : ""}>Pahalıdan ucuza</option></select></div>
+    ${s.istek.serbest ? `<p class="lead" style="margin-top:12px">"${esc(s.istek.serbest)}"</p>` : ""}${s.aci ? `<div class="aci">Bu seferki bakış: ${esc(s.aci)}</div>` : ""}<div class="sortline"><span>${l.length} fikir</span><select id="sira" aria-label="Sırala"><option value="">Önerilen</option><option value="artan" ${s.sira === "artan" ? "selected" : ""}>Ucuzdan pahalıya</option><option value="azalan" ${s.sira === "azalan" ? "selected" : ""}>Pahalıdan ucuza</option></select></div>
     ${l.map(({ f, i }) => urunKarti(f, i, "s")).join("") || `<div class="msg">Bu türde fikir yok.</div>`}
     ${s.durum === "dahayukleniyor" ? '<div class="skel"></div><div class="skel"></div>' : `<button class="btn ghost" data-act="daha" ${s.fikirler.length >= 30 ? "disabled" : ""}>${ic("refresh")}Daha fazla fikir</button>`}
     <button class="btn ghost" style="margin-top:8px" data-act="yeni">${ic("gift")}Yeni arama</button>`;
   $("#sira").onchange = e => { sonuc.sira = e.target.value; sonucCiz(); };
 }
-const ROZ = { "Trend": "🔥 Trend", "Sürpriz": "✨ Sürpriz", "Tam isabet": "🎯 Tam isabet", "Bütçe dostu": "💸 Bütçe dostu", "Deneyim": "🎟️ Deneyim", "El emeği": "🧶 El emeği", "Lüks dokunuş": "💎 Lüks" };
+const ROZ = { "Trend": "Trend", "Sürpriz": "Sürpriz", "Tam isabet": "Tam isabet", "Bütçe dostu": "Bütçe dostu", "Deneyim": "Deneyim", "El emeği": "El emeği", "Lüks dokunuş": "Lüks" };
 const rozet = f => f.rozet && ROZ[f.rozet] ? `<span class="rz rz-${f.rozet.replace(/ /g, "-")}">${ROZ[f.rozet]}</span>` : "";
 function urunKarti(f, i, k, alt) {
   const ts = turSinif(f.tur);
@@ -744,8 +755,13 @@ function favDegis(f, ist) {
 let gorselOnbellek = oku("na-gorsel2", {});
 const gorselSorgu = f => String(f.gorsel || f.arama || f.ad || "").slice(0, 80);
 const gorselAnahtar = f => kucuk(gorselSorgu(f));
-function thumbHTML(f, cls) { const a = gorselAnahtar(f), bekle = gorselOnbellek[a] !== null; return `<div class="${cls}${bekle ? " bekle" : ""}" data-g="${esc(a)}" data-gq="${esc(gorselSorgu(f))}"><span class="em">${esc(f.emoji || "🎁")}</span></div>`; }
-const bekleBitir = a => document.querySelectorAll(`[data-g="${CSS.escape(a)}"]`).forEach(x => x.classList.remove("bekle"));
+function thumbHTML(f, cls) {
+  const a = gorselAnahtar(f), g = gorselOnbellek[a], ik = f.tur === "deneyim" ? "ticket" : f.tur === "kendin yap" ? "pen" : "gift";
+  const durum = g ? " foto" : (g === null || gorselDenendi.has(a)) ? " yok" : " bekle";
+  const stil = g ? ` style="background-image:url(${esc(JSON.stringify(g.url))})"` : "";
+  return `<div class="${cls}${durum}"${stil} data-g="${esc(a)}" data-gq="${esc(gorselSorgu(f))}"${g ? ' data-gd="1"' : ""}><span class="ikon">${ic(ik)}</span></div>`;
+}
+const bekleBitir = a => document.querySelectorAll(`[data-g="${CSS.escape(a)}"]`).forEach(x => { x.classList.remove("bekle"); if (!x.classList.contains("foto")) x.classList.add("yok"); });
 const BOS_KELIME = new Set(["the", "and", "for", "with", "set", "gift", "kit", "mini", "pro", "new", "edition", "bir", "ile", "için", "seti"]);
 const kelimeler = s => kucuk(s).replace(/[^\p{L}\p{N}]+/gu, " ").split(" ").filter(w => w.length > 2 && !BOS_KELIME.has(w));
 async function jsonAl(url) { const r = await fetch(url, { signal: AbortSignal.timeout(8000) }); if (!r.ok) throw new Error(r.status); return r.json(); }
@@ -766,7 +782,8 @@ async function commonsGorsel(q) { // genel nesneler: özgür lisanslı fotoğraf
   for (const s of sayfaSirasi(j)) {
     const ii = s.imageinfo?.[0];
     if (!ii?.thumburl || !/jpe?g|png|webp/.test(ii.mime || "")) continue;
-    if (ks.some(k => kelimeler(s.title).includes(k))) return { url: ii.thumburl, kaynak: "Wikimedia Commons", sayfa: ii.descriptionurl };
+    const ortak = ks.filter(k => kelimeler(s.title).includes(k)).length;
+    if (ks.length && ortak >= Math.min(2, ks.length)) return { url: ii.thumburl, kaynak: "Wikimedia Commons", sayfa: ii.descriptionurl };
   }
   return null;
 }
@@ -779,16 +796,17 @@ async function openverseGorsel(q) { // yedek
   const r = (j?.results || []).find(x => x.thumbnail || x.url);
   return r ? { url: r.thumbnail || r.url, kaynak: "Openverse", sayfa: r.foreign_landing_url || r.url } : null;
 }
+const gorselDenendi = new Set();   // bu oturumda araması bitmiş sorgular (sonuç olsun olmasın)
 const gorselBekleyen = new Map(); let gorselAktif = 0; const gorselKuyruk = [];
 function gorselBul(q) {
   const a = kucuk(q); if (a in gorselOnbellek) return Promise.resolve(gorselOnbellek[a]);
   if (gorselBekleyen.has(a)) return gorselBekleyen.get(a);
   const p = new Promise(ok => gorselKuyruk.push(async () => {
     let s = null, hataVar = false;
-    for (const fn of [pexelsGorsel, wikiGorsel, commonsGorsel, openverseGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
+    for (const fn of [pexelsGorsel, commonsGorsel]) { try { s = await fn(q); } catch { hataVar = true; } if (s) break; }
     if (s && !/^https:\/\//.test(s.url)) s = null;
     if (s || !hataVar) { gorselOnbellek[a] = s; const k = Object.keys(gorselOnbellek); if (k.length > 300) delete gorselOnbellek[k[0]]; yaz("na-gorsel2", gorselOnbellek); }
-    gorselBekleyen.delete(a); ok(s);
+    gorselBekleyen.delete(a); gorselDenendi.add(a); ok(s);
   }));
   gorselBekleyen.set(a, p); gorselCalistir(); return p;
 }
@@ -797,13 +815,14 @@ function gorselUygula(el, s) {
   if (!s) { bekleBitir(el.dataset.g); return; }
   const img = new Image();
   img.onload = () => {
-    document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); x.classList.remove("bekle"); });
+    document.querySelectorAll(`[data-g="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.style.backgroundImage = `url(${JSON.stringify(s.url)})`; x.classList.add("foto"); x.classList.remove("bekle", "yok"); });
     document.querySelectorAll(`[data-gk="${CSS.escape(el.dataset.g)}"]`).forEach(x => { x.innerHTML = `Temsilî görsel · <a href="${esc(s.sayfa)}" target="_blank" rel="noopener">${esc(s.kaynak)}</a>`; });
   };
   img.onerror = () => { gorselOnbellek[el.dataset.g] = null; yaz("na-gorsel2", gorselOnbellek); bekleBitir(el.dataset.g); };
   img.src = s.url;
 }
 function gorselleriYukle() {
+  document.querySelectorAll("[data-gk]:empty").forEach(x => { const g = gorselOnbellek[x.dataset.gk]; if (g) x.innerHTML = `Temsilî görsel · <a href="${esc(g.sayfa)}" target="_blank" rel="noopener">${esc(g.kaynak)}</a>`; });
   document.querySelectorAll("[data-g]:not([data-gd])").forEach(el => {
     el.dataset.gd = "1";
     if (!el.dataset.gq) return bekleBitir(el.dataset.g);
@@ -821,7 +840,19 @@ function linkler(f) {
   const q = encodeURIComponent(f.arama || f.ad);
   if (f.tur === "deneyim") return [["Google'da ara", "G", "#4285F4", `https://www.google.com/search?q=${q}`], ["Haritada bul", "H", "#34A853", `https://www.google.com/maps/search/${q}`]];
   if (f.tur === "kendin yap") return [["Nasıl yapılır", "▶", "#FF0033", `https://www.youtube.com/results?search_query=${encodeURIComponent((f.arama || f.ad) + " nasıl yapılır")}`], ["Malzemeleri bul", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}`]];
-  return [["Trendyol", "T", "#F27A1A", `https://www.trendyol.com/sr?q=${q}`], ["Hepsiburada", "H", "#FF6000", `https://www.hepsiburada.com/ara?q=${q}`], ["Amazon", "A", "#232F3E", `https://www.amazon.com.tr/s?k=${q}&url=search-alias%3Daps&field-keywords=${q}`], ["Fiyat karşılaştır", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}`]];
+  // Mağazalar söylenen fiyat aralığıyla açılsın: alt sınırın biraz altı – üst sınırın en fazla 500 ₺ üstü
+  const fa = fiyatAraligi(f.fiyat);
+  const ty = fa ? `&prc=${fa.min}-${fa.max}` : "";
+  const hb = fa ? `&filtreler=fiyat:${fa.min}-${fa.max}&fiyat=${fa.min}-${fa.max}` : "";
+  const am = fa ? `&rh=p_36%3A${fa.min * 100}-${fa.max * 100}` : "";
+  const go = fa ? `&tbs=mr:1,price:1,ppr_min:${fa.min},ppr_max:${fa.max}` : "";
+  return [["Trendyol", "T", "#F27A1A", `https://www.trendyol.com/sr?q=${q}${ty}`], ["Hepsiburada", "H", "#FF6000", `https://www.hepsiburada.com/ara?q=${q}${hb}`], ["Amazon", "A", "#232F3E", `https://www.amazon.com.tr/s?k=${q}${am}`], ["Fiyat karşılaştır", "G", "#4285F4", `https://www.google.com/search?tbm=shop&q=${q}${go}`]];
+}
+function fiyatAraligi(metin) {
+  const n = String(metin || "").replace(/\./g, "").match(/\d+/g)?.map(Number).filter(x => x >= 20);
+  if (!n?.length) return null;
+  const lo = Math.min(...n.slice(0, 2)), hi = Math.max(...n.slice(0, 2));
+  return { min: Math.max(0, Math.round(lo * 0.8 / 10) * 10), max: Math.round((hi + Math.min(500, Math.max(100, hi * 0.2))) / 10) * 10 };
 }
 /* ---------- konuya göre uzman mağazalar ---------- */
 // ara: arama sonucuna gider (adres biçimi bilinen mağazalar); ana: mağazanın ana sayfası
@@ -855,7 +886,7 @@ const UZMAN = [
   { ad: "Oyun", k: ["playstation", "ps5", "ps4", "xbox", "nintendo", "konsol", "oyun kolu", "gamepad", "steam", "video oyun", "oyun kartı", "dijital oyun"], m: ["mediamarkt", "ps", "steam"] },
   { ad: "Teknoloji", k: ["kulaklık", "hoparlör", "bluetooth", "akıllı saat", "tablet", "telefon", "laptop", "bilgisayar", "klavye", "mouse", "monitör", "kamera", "fotoğraf makinesi", "drone", "powerbank", "şarj", "projeksiyon", "e-kitap okuyucu", "kindle", "robot süpürge", "kahve makinesi", "airfryer", "akıllı", "teleskop", "dürbün"], m: ["mediamarkt", "teknosa", "vatan"] },
   { ad: "Kitap ve kırtasiye", k: ["kitap", "roman", "dergi", "ajanda", "defter", "kırtasiye", "dolma kalem", "kalem seti", "çizgi roman", "manga", "kitap ayracı", "kitap seti"], m: ["dr", "kitapyurdu"] },
-  { ad: "Spor ve doğa", k: ["kamp", "çadır", "uyku tulumu", "yoga", "mat", "koşu", "bisiklet", "fitness", "dambıl", "dumbbell", "termos", "matara", "outdoor", "trekking", "yürüyüş", "balık", "olta", "kayak", "dağcılık", "tırmanış", "pilates", "kamp sandalyesi", "fener"], m: ["decathlon"] },
+  { ad: "Spor ve doğa", k: ["basketbol", "pota", "futbol topu", "voleybol", "tenis", "masa tenisi", "kaykay", "paten", "boks", "kamp", "çadır", "uyku tulumu", "yoga", "mat", "koşu", "bisiklet", "fitness", "dambıl", "dumbbell", "termos", "matara", "outdoor", "trekking", "yürüyüş", "balık", "olta", "kayak", "dağcılık", "tırmanış", "pilates", "kamp sandalyesi", "fener"], m: ["decathlon"] },
   { ad: "Spor ayakkabı ve giyim", k: ["sneaker", "spor ayakkabı", "koşu ayakkabısı", "eşofman", "forma", "spor çanta"], m: ["nike", "decathlon"] },
   { ad: "Kozmetik ve bakım", k: ["parfüm", "parfum", "perfume", "edp", "edt", "eau de", "cologne", "deodorant", "ruj", "skincare", "nemlendirici krem", "makyaj", "ruj", "far paleti", "cilt bakım", "bakım seti", "serum", "krem", "nemlendirici", "kozmetik", "maske", "oje", "saç bakım", "tıraş"], m: ["sephora", "gratis", "watsons"] },
   { ad: "Ev ve dekorasyon", k: ["mum", "candle", "diffüzör", "oda kokusu", "dekor", "vazo", "yastık", "battaniye", "lamba", "abajur", "çerçeve", "kupa", "fincan", "bardak", "tabak", "mutfak", "raf", "ayna", "halı", "nevresim", "pike", "saksı", "organizer", "düzenleyici"], m: ["ikea"] },
@@ -900,7 +931,7 @@ function detayAc(k, i) {
       <button data-act="fikirPaylas">${ic("share")}Paylaş</button>
       ${kisi ? `<button class="${alindi ? "on" : ""}" data-act="aldim">${ic("check")}${alindi ? "Alındı" : "Bunu aldım"}</button>` : `<button data-act="benzer">${ic("refresh")}Benzerleri</button>`}
       ${ist.kime === "Kendim" ? `<button class="wide" data-act="listemeEkle">${ic("list")}İstek listeme ekle</button>` : ""}
-      <button class="wide" data-act="begenmedim" style="color:var(--sub)">👎 Bana uygun değil</button>
+      <button class="wide" data-act="begenmedim" style="color:var(--sub)">Bana uygun değil</button>
     </div>`);
 }
 
@@ -1067,7 +1098,7 @@ document.addEventListener("click", e => {
     case "listemeEkle": { const f = fikirAl(acik.k, acik.i); if (!f) break; if (istekListem.some(x => kucuk(x.ad) === kucuk(f.ad))) { toast("Zaten listende"); break; }
       istekListem.unshift({ id: yeniId(), ad: f.ad, fiyat: f.fiyat || "", link: linkler(f)[0][3], not: "", emoji: f.emoji || "🎁" }); yaz("na-istek", istekListem); sekmeCiz(); toast("İstek listene eklendi"); break; }
     case "wlAl": wlIsaretle(+i); break;
-    case "wlHaber": paylas(`${wlVeri.a ? wlVeri.a + " için " : ""}"${wlVeri.i[+i][0]}" hediyesini ben alıyorum, siz başka bir şey seçin 🙂`); break;
+    case "wlHaber": paylas(`${wlVeri.a ? wlVeri.a + " için " : ""}"${wlVeri.i[+i][0]}" hediyesini ben alıyorum, siz başka bir şey seçin.`); break;
     case "wlKaydet": wlKaydet(); break;
     case "kartGorsel": kartGorsel(); break;
     case "kartIndir": kartDosyaPaylas(false); break;
@@ -1187,7 +1218,7 @@ function istekKaydet(id) {
 function istekPaylas() {
   if (!istekListem.length) { toast("Önce listene bir şey ekle"); return; }
   const url = location.origin + "/#liste=" + b64e({ a: kullanici, i: istekListem.slice(0, 25).map(x => [x.ad, x.fiyat || "", x.link || "", x.not || "", x.emoji || ""]) });
-  paylas(`🎁 İstek listem\nBana hediye alacaksan buradan bakabilirsin:\n${url}`);
+  paylas(`İstek listem\nBana hediye alacaksan buradan bakabilirsin:\n${url}`);
 }
 // paylaşılan listeyi açan kişi
 let wlVeri = null;
@@ -1271,14 +1302,14 @@ async function kartDosyaPaylas(paylasmayaCalis) {
 
 /* ---------- sürpriz yap ---------- */
 let surpriz = null, szKime = null, szPoz = 0, szDonuyor = false;
-const SLOT = ["🎧", "🎮", "📚", "☕", "🎟️", "🧴", "🪴", "🎨", "⌚", "🧸", "🕯️", "👟", "📷", "🎲", "🧩", "🎁"];
+const SLOT = ["gift", "music", "camera", "cup", "book", "ticket", "pad", "leaf", "tent", "phone", "spark", "heart"];
 function surprizAc() {
   const secenek = [...kisiler.slice(0, 6).map(k => [k.ad, k.id]), ...["Anne", "Baba", "Sevgili", "Arkadaş", "Kardeş", "Kendim"].map(k => [k, ""])];
   if (!szKime) szKime = { ad: secenek[0][0], id: secenek[0][1] };
   sheetAc(`<div class="shead"><h3>Sürpriz yap</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div>
     <p class="lead" style="margin-bottom:12px">Kim için olduğunu seç, çarkı çevir. Gerisini şansa bırak.</p>
     <div class="pills" style="margin-bottom:14px">${secenek.map(([a, id]) => `<button class="pill sm ${szKime.ad === a && szKime.id === id ? "on" : ""}" data-act="szKime" data-v="${esc(a)}" data-id="${id}">${esc(a)}</button>`).join("")}</div>
-    <div class="slot" id="slot"><span>🎁</span></div>
+    <div class="slot" id="slot"><span>${ic("gift")}</span></div>
     <div id="szSonuc"></div>
     <button class="btn" id="szBtn" data-act="szCevir">${ic("dice")}Çevir</button>`);
   if (surpriz && surpriz.anahtar === szAnahtar() && surpriz.goster != null) surprizSonuc();
@@ -1287,7 +1318,7 @@ const szAnahtar = () => szKime.id || szKime.ad;
 async function surprizCevir() {
   if (szDonuyor) return; szDonuyor = true;
   const slot = $("#slot"), btn = $("#szBtn"); btn.disabled = true; $("#szSonuc").innerHTML = "";
-  slot.className = "slot don"; let n = 0; const dongu = setInterval(() => { slot.firstChild.textContent = SLOT[n++ % SLOT.length]; }, 95);
+  slot.className = "slot don"; slot.style.backgroundImage = ""; let n = 0; const dongu = setInterval(() => { slot.firstChild.innerHTML = ic(SLOT[n++ % SLOT.length]); }, 95);
   const bekle = new Promise(o => setTimeout(o, 1900));
   try {
     if (!surpriz || surpriz.anahtar !== szAnahtar() || surpriz.poz >= surpriz.fikirler.length) {
@@ -1303,10 +1334,12 @@ async function surprizCevir() {
     }
     await bekle;
     surpriz.goster = surpriz.poz++;
-    clearInterval(dongu); slot.className = "slot dur"; slot.firstChild.textContent = surpriz.fikirler[surpriz.goster].emoji || "🎁";
+    const secilen = surpriz.fikirler[surpriz.goster]; await fotolariHazirla([secilen], 2000);
+    clearInterval(dongu); const sg = gorselOnbellek[gorselAnahtar(secilen)];
+    slot.className = "slot dur" + (sg ? " foto" : ""); slot.style.backgroundImage = sg ? `url(${JSON.stringify(sg.url)})` : ""; slot.firstChild.innerHTML = sg ? "" : ic("gift");
     if (navigator.vibrate) try { navigator.vibrate([20, 40, 20]); } catch {}
     surprizSonuc();
-  } catch (e) { clearInterval(dongu); slot.className = "slot"; slot.firstChild.textContent = "😕"; toast(e.message); }
+  } catch (e) { clearInterval(dongu); slot.className = "slot"; slot.firstChild.innerHTML = ic("refresh"); toast(e.message); }
   szDonuyor = false; btn.disabled = false;
 }
 function surprizSonuc() {
@@ -1393,15 +1426,15 @@ function planCiz() {
 
 /* ---------- gizli anket ---------- */
 const ANKET = [
-  { q: "Hafta sonu için ideal plan?", o: [["Doğada kamp ⛺", ["Kamp", "Doğa yürüyüşü"]], ["Evde film, dizi 🍿", ["Film ve dizi"]], ["Arkadaşlarla dışarıda 🎉", ["Konser"]], ["Yeni bir şey öğrenmek 📚", ["Kitap"]]] },
-  { q: "Sabahları?", o: [["Kahve olmadan olmaz ☕", ["Kahve"]], ["Demli bir çay 🫖", ["Çay"]], ["Hiçbiri, direkt güne başlarım ⚡", []]] },
-  { q: "Tatil dediğin…", o: [["Deniz, kum, güneş 🏖️", ["Seyahat", "Yüzme"]], ["Şehir şehir gezmek 🏛️", ["Seyahat", "Fotoğraf"]], ["Dağ evinde sessizlik 🏔️", ["Doğa yürüyüşü"], ["Rahatlatıcı"]], ["Evde dinlenmek 🛋️", [], ["Rahatlatıcı"]]] },
-  { q: "Boş vaktinde elin neye gider?", o: [["Oyun konsoluna 🎮", ["Video oyunları", "Teknoloji"]], ["Kitaba 📖", ["Kitap"]], ["Spor ayakkabıma 👟", ["Fitness", "Koşu"]], ["Kalem, boya, iplik 🎨", ["Resim", "El işi"]]] },
-  { q: "Müzik senin için?", o: [["Hep kulağımda 🎧", ["Müzik"]], ["Konserleri kaçırmam 🎤", ["Konser", "Müzik"]], ["Arada bir dinlerim 🎵", []]] },
-  { q: "Tarzın nasıl?", o: [["Rahat ve sportif 🧢", [], ["Pratik"]], ["Şık ve özenli ✨", ["Moda"], ["Şık"]], ["Sade, az ama öz 🤍", [], ["Pratik"]], ["Renkli ve eğlenceli 🌈", ["Moda"], ["Eğlenceli"]]] },
-  { q: "Mutfakta sen…", o: [["Şefim, deneme yaparım 👨‍🍳", ["Yemek yapmak"]], ["Tatlıcıyım 🧁", ["Yemek yapmak"]], ["Sadece yemeye gelirim 😄", []]] },
-  { q: "Evinde olmazsa olmaz?", o: [["Bir kedi ya da köpek 🐾", ["Hayvanlar"]], ["Bitkilerim 🌿", ["Bitkiler"]], ["Güzel bir ışık, dekor 🕯️", ["Dekorasyon"]], ["Son model teknoloji 💻", ["Teknoloji"]]] },
-  { q: "Sana hediye alınsa hangisi?", o: [["İşime yarayacak bir şey 🛠️", [], ["Pratik"]], ["Unutamayacağım bir deneyim 🎟️", [], [], ["deneyim"]], ["El emeği, kişisel bir şey 💌", [], ["Kişiye özel"]], ["Tam bir sürpriz 🎁", [], ["Eğlenceli"]]] }
+  { q: "Hafta sonu için ideal plan?", o: [["Doğada kamp", ["Kamp", "Doğa yürüyüşü"]], ["Evde film, dizi", ["Film ve dizi"]], ["Arkadaşlarla dışarıda", ["Konser"]], ["Yeni bir şey öğrenmek", ["Kitap"]]] },
+  { q: "Sabahları?", o: [["Kahve olmadan olmaz", ["Kahve"]], ["Demli bir çay", ["Çay"]], ["Hiçbiri, direkt güne başlarım", []]] },
+  { q: "Tatil dediğin…", o: [["Deniz, kum, güneş", ["Seyahat", "Yüzme"]], ["Şehir şehir gezmek", ["Seyahat", "Fotoğraf"]], ["Dağ evinde sessizlik", ["Doğa yürüyüşü"], ["Rahatlatıcı"]], ["Evde dinlenmek", [], ["Rahatlatıcı"]]] },
+  { q: "Boş vaktinde elin neye gider?", o: [["Oyun konsoluna", ["Video oyunları", "Teknoloji"]], ["Kitaba", ["Kitap"]], ["Spor ayakkabıma", ["Fitness", "Koşu"]], ["Kalem, boya, iplik", ["Resim", "El işi"]]] },
+  { q: "Müzik senin için?", o: [["Hep kulağımda", ["Müzik"]], ["Konserleri kaçırmam", ["Konser", "Müzik"]], ["Arada bir dinlerim", []]] },
+  { q: "Tarzın nasıl?", o: [["Rahat ve sportif", [], ["Pratik"]], ["Şık ve özenli", ["Moda"], ["Şık"]], ["Sade, az ama öz", [], ["Pratik"]], ["Renkli ve eğlenceli", ["Moda"], ["Eğlenceli"]]] },
+  { q: "Mutfakta sen…", o: [["Şefim, deneme yaparım", ["Yemek yapmak"]], ["Tatlıcıyım", ["Yemek yapmak"]], ["Sadece yemeye gelirim", []]] },
+  { q: "Evinde olmazsa olmaz?", o: [["Bir kedi ya da köpek", ["Hayvanlar"]], ["Bitkilerim", ["Bitkiler"]], ["Güzel bir ışık, dekor", ["Dekorasyon"]], ["Son model teknoloji", ["Teknoloji"]]] },
+  { q: "Sana hediye alınsa hangisi?", o: [["İşime yarayacak bir şey", [], ["Pratik"]], ["Unutamayacağım bir deneyim", [], [], ["deneyim"]], ["El emeği, kişisel bir şey", [], ["Kişiye özel"]], ["Tam bir sürpriz", [], ["Eğlenceli"]]] }
 ];
 const ANKET_TIP = [
   ["Maceracı ruh", ["Kamp", "Doğa yürüyüşü", "Seyahat", "Yüzme", "Fitness", "Koşu"]],
@@ -1420,7 +1453,7 @@ let anketDurum = null;
 function anketOlustur(kisiId) {
   const k = kisiler.find(x => x.id === kisiId);
   sheetAc(`<div class="shead"><h3>Gizli anket</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div>
-    <p class="txt">Hediye alacağın kişiye eğlenceli bir test gönder: <b>"Ne tarz birisin?"</b> Cevaplarken ne sevdiğini öğrenirsin, ama hediye alacağını anlamaz 🤫</p>
+    <p class="txt">Hediye alacağın kişiye eğlenceli bir test gönder: <b>"Ne tarz birisin?"</b> Cevaplarken ne sevdiğini öğrenirsin, ama hediye alacağını anlamaz</p>
     <div class="list" style="margin-bottom:14px"><div class="row">${ic("share")}<div class="t"><b>1. Linki gönder</b><small>WhatsApp ya da mesajla</small></div></div><div class="row">${ic("quest")}<div class="t"><b>2. O testi çözer</b><small>9 eğlenceli soru, 1 dakika</small></div></div><div class="row">${ic("gift")}<div class="t"><b>3. Sonucu sana gönderir</b><small>Sevdikleri kişilerine eklenir</small></div></div></div>
     <label class="f" style="margin-top:0">Kime gönderiyorsun?</label><input class="in" id="anAd" maxlength="24" placeholder="ör. Elif" value="${esc(k?.ad || "")}">
     <input type="hidden" id="anKisi" value="${esc(k?.id || "")}">
@@ -1431,7 +1464,7 @@ function anketGonder() {
   const id = yeniId(), kisiId = $("#anKisi").value;
   const l = oku("na-anketler", []); l.unshift({ id, ad, kisiId, tarih: Date.now() }); yaz("na-anketler", l.slice(0, 30));
   const url = location.origin + "/#anket=" + b64e({ id, k: ad.slice(0, 24), g: kullanici });
-  paylas(`${ad}, sana 1 dakikalık bir test buldum: Ne tarz birisin? 😄 Çöz, sonucunu bana gönder!\n${url}`);
+  paylas(`${ad}, sana 1 dakikalık bir test buldum: Ne tarz birisin? Çöz, sonucunu bana gönder!\n${url}`);
 }
 function anketCoz(veri) { anketDurum = { ...veri, n: 0, c: [] }; anketCiz(); }
 function anketCiz() {
@@ -1439,7 +1472,7 @@ function anketCiz() {
   if (a.n >= ANKET.length) {
     const s = anketSonuc(a.c);
     tamAc("anketEkran", `${tamUst("Sonucun")}
-      <div class="hero" style="text-align:center;padding:30px 18px"><div class="res-k">Sen bir</div><b style="font-size:32px;margin:8px 0">${esc(s.tip)}</b><span>${s.ilgi.slice(0, 6).map(esc).join(" · ") || "Seni tek kelimeyle anlatmak zor 🙂"}</span></div>
+      <div class="hero" style="text-align:center;padding:30px 18px"><div class="res-k">Sen bir</div><b style="font-size:32px;margin:8px 0">${esc(s.tip)}</b><span>${s.ilgi.slice(0, 6).map(esc).join(" · ") || "Seni tek kelimeyle anlatmak zor"}</span></div>
       <p class="txt" style="text-align:center">${a.g ? `Sonucunu <b>${esc(a.g)}</b> ile paylaş, ne çıktığını merak ediyor!` : "Sonucunu testi sana gönderen kişiyle paylaş!"}</p>
       <button class="btn" data-act="anketSonucGonder">${ic("share")}Sonucu gönder</button>
       <button class="btn ghost" style="margin-top:8px" data-act="tamKapat">Ne Alsam'ı keşfet</button>`);
@@ -1455,7 +1488,7 @@ function anketCevapla(i) { anketDurum.c.push(i); anketDurum.n++; setTimeout(anke
 function anketSonucGonder() {
   const a = anketDurum, s = anketSonuc(a.c);
   const url = location.origin + "/#cevap=" + b64e({ id: a.id, k: a.k, c: a.c });
-  paylas(`Testi çözdüm: ${s.tip} çıktım! 😄\n${url}`);
+  paylas(`Testi çözdüm: ${s.tip} çıktım!\n${url}`);
 }
 let cevapVeri = null;
 function cevapAl(veri) {
@@ -1463,8 +1496,8 @@ function cevapAl(veri) {
   const an = oku("na-anketler", []).find(x => x.id === veri.id);
   const k = kisiler.find(x => x.id === an?.kisiId) || kisiler.find(x => kucuk(x.ad) === kucuk(veri.k || ""));
   cevapVeri.kisiId = k?.id || "";
-  sheetAc(`<div class="shead"><h3>${esc(veri.k || "Arkadaşın")} testi çözdü 🎉</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div>
-    <div class="hero" style="margin-top:0"><div class="res-k">Sonuç</div><b>${esc(s.tip)}</b><span>Hiçbir şeyden şüphelenmedi 🤫</span></div>
+  sheetAc(`<div class="shead"><h3>${esc(veri.k || "Arkadaşın")} testi çözdü</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div>
+    <div class="hero" style="margin-top:0"><div class="res-k">Sonuç</div><b>${esc(s.tip)}</b><span>Hiçbir şeyden şüphelenmedi.</span></div>
     <div class="grp" style="margin-top:0">Sevdikleri</div><div class="pills" style="margin-bottom:8px">${[...s.ilgi, ...s.tarz].map(x => `<span class="pill sm">${esc(x)}</span>`).join("") || '<span class="lead">Belirgin bir şey çıkmadı</span>'}</div>
     <button class="btn" style="margin-top:14px" data-act="cevapAra">${ic("gift")}Buna göre hediye bul</button>
     <button class="btn ghost" style="margin-top:8px" data-act="cevapKaydet">${ic("users")}${k ? `${esc(k.ad)} kişisine ekle` : "Kişilerime kaydet"}</button>`);
@@ -1512,7 +1545,7 @@ function begenmediKaydet(sebep) {
 function yakinDogumlar() { return yaklasanlar().filter(g => g.kisiId && gunFarki(g.tarih) <= 7); }
 function hatirlatmaHTML() {
   return yakinDogumlar().map(g => { const k = kisiler.find(x => x.id === g.kisiId), n = gunFarki(g.tarih);
-    return `<button class="hatir" data-act="gun" data-i="${yaklasanlar().indexOf(yaklasanlar().find(x => x.kisiId === g.kisiId))}"><span class="hb">🎂</span><div class="t"><b>${esc(k?.ad || "")} · doğum günü ${n === 0 ? "bugün!" : n === 1 ? "yarın" : n + " gün sonra"}</b><small>${k?.alinan?.length ? "Geçen hediyeleri hatırlıyorum, tekrar önermem." : "Hediyeyi şimdiden düşünelim mi?"}</small></div><span class="hg">Fikir bul</span></button>`; }).join("");
+    return `<button class="hatir" data-act="gun" data-i="${yaklasanlar().indexOf(yaklasanlar().find(x => x.kisiId === g.kisiId))}"><span class="hb">${ic("cal")}</span><div class="t"><b>${esc(k?.ad || "")} · doğum günü ${n === 0 ? "bugün!" : n === 1 ? "yarın" : n + " gün sonra"}</b><small>${k?.alinan?.length ? "Geçen hediyeleri hatırlıyorum, tekrar önermem." : "Hediyeyi şimdiden düşünelim mi?"}</small></div><span class="hg">Fikir bul</span></button>`; }).join("");
 }
 async function bildirimKontrol() {
   if (!oku("na-bildirim", false) || !("Notification" in window) || Notification.permission !== "granted") return;
@@ -1520,7 +1553,7 @@ async function bildirimKontrol() {
   const l = yakinDogumlar(); if (!l.length) return;
   yaz("na-bildirim-son", bugunKey);
   const g = l[0], k = kisiler.find(x => x.id === g.kisiId), n = gunFarki(g.tarih);
-  const baslik = `${k?.ad || "Birinin"} doğum günü ${n === 0 ? "bugün" : n === 1 ? "yarın" : n + " gün sonra"} 🎂`;
+  const baslik = `${k?.ad || "Birinin"} doğum günü ${n === 0 ? "bugün" : n === 1 ? "yarın" : n + " gün sonra"}`;
   try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(baslik, { body: "Ne Alsam'da ona özel fikirler hazır.", icon: "/icon-192.png", tag: "dogum" }) : new Notification(baslik); } catch {}
 }
 async function bildirimAc() {

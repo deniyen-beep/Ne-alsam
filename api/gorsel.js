@@ -35,10 +35,15 @@ export default async function handler(req, res) {
   };
   const kaynaklar = [[unsplash, process.env.UNSPLASH_ACCESS_KEY], [pexels, process.env.PEXELS_API_KEY]].filter(([, k]) => k);
   if (!kaynaklar.length || q.length < 2) return gonder({ yok: true }, false);
+  // Sonuç çıkmazsa ifadeyi sadeleştir: "portable mini basketball hoop" → "basketball hoop" → "hoop"
+  const kelime = q.split(" "), denemeler = [...new Set([q, kelime.slice(-2).join(" "), kelime.slice(-1)[0]])].filter(x => x.length > 2);
   let hataVar = false;
-  for (const [fn, anahtar] of kaynaklar) {
-    try { const s = await fn(q, anahtar); if (s?.url) return gonder(s, true); if (s?.hata) hataVar = true; }
-    catch (e) { hataVar = true; console.error("gorsel:", e?.message); }
+  for (const deneme of denemeler) {
+    for (const [fn, anahtar] of kaynaklar) {
+      try { const s = await fn(deneme, anahtar); if (s?.url) return gonder(s, true); if (s?.hata) hataVar = true; }
+      catch (e) { hataVar = true; console.error("gorsel:", e?.message); }
+    }
+    if (hataVar) break;   // kota/bağlantı sorunu varsa boşuna deneme
   }
   return gonder({ yok: true }, !hataVar);
 }
