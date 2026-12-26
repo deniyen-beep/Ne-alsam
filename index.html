@@ -678,7 +678,7 @@ async function ara(dahaFazla) {
     else if (dahaFazla && sonuc.sonraki) { const p = sonuc.sonraki; sonuc.sonraki = null; j = await p.catch(() => null); }
     if (!j) j = await api("/api/hediye", istekYap(sonuc.istek, sonuc.fikirler.map(f => f.ad)));
     if (benim !== sonuc) return;
-    const yeni = (j.fikirler || []).filter(f => !sonuc.fikirler.some(x => kucuk(x.ad) === kucuk(f.ad)));
+    const yeni = (j.fikirler || []).map(duzelt).filter(f => !sonuc.fikirler.some(x => kucuk(x.ad) === kucuk(f.ad)));
     if (!yeni.length && !dahaFazla) throw new Error("Bu sefer fikir çıkmadı, bir daha dene.");
     sonuc.fikirler.push(...yeni); sonuc.durum = "tamam"; sonuc.hata = ""; if (j.aci) sonuc.aci = j.aci; gorulduEkle(yeni);
   } catch (e) {
@@ -696,6 +696,9 @@ function serbestAra(q) {
   yaz("na-form", w); git("bul"); ara(false);
 }
 
+// Yapay zekâ bazen adı küçük harfle başlatıyor: ilk harfi büyüt
+const buyukBasla = s => { s = String(s || "").trim(); return s ? s[0].toLocaleUpperCase("tr") + s.slice(1) : s; };
+const duzelt = f => ({ ...f, ad: buyukBasla(f.ad), neden: buyukBasla(f.neden), dokunus: buyukBasla(f.dokunus) });
 const gorulduEkle = l => yaz("na-gorulen", [...l.map(f => f.ad), ...oku("na-gorulen", [])].filter((x, i, a) => a.indexOf(x) === i).slice(0, 40));
 
 /* ---------- sonuçlar ---------- */
@@ -1294,7 +1297,7 @@ async function surprizCevir() {
       const ist = { kime: form.kime, isim: form.isim, gun: "", kisiId: form.kisiId || "" };
       const once = surpriz?.anahtar === szAnahtar() ? surpriz.fikirler.map(f => f.ad) : [];
       const j = await api("/api/hediye", istekYap(form, once));
-      const l = (j.fikirler || []).map(f => ({ ...f, ist })).sort(() => Math.random() - .5); gorulduEkle(l);
+      const l = (j.fikirler || []).map(f => ({ ...duzelt(f), ist })).sort(() => Math.random() - .5); gorulduEkle(l);
       if (!l.length) throw new Error("Çark boş döndü, bir daha dene.");
       surpriz = { anahtar: szAnahtar(), fikirler: [...(once.length ? surpriz.fikirler : []), ...l], poz: once.length, goster: null };
     }
@@ -1359,7 +1362,7 @@ async function planKisiAra(i) {
   if (pk.pay) form.not = (`Bu kişi için bütçe yaklaşık ${tl(pk.pay)}. ` + form.not).trim();
   const ist = { kime: form.kime, isim: form.isim || pk.ad, gun: plan.gun, kisiId: pk.kisiId };
   for (let deneme = 0; deneme < 4; deneme++) {
-    try { const j = await api("/api/hediye", istekYap(form, [])); pk.fikirler = (j.fikirler || []).map(f => ({ ...f, ist })); gorulduEkle(pk.fikirler); pk.durum = pk.fikirler.length ? "tamam" : "hata"; pk.hata = pk.fikirler.length ? "" : "Fikir çıkmadı"; break; }
+    try { const j = await api("/api/hediye", istekYap(form, [])); pk.fikirler = (j.fikirler || []).map(f => ({ ...duzelt(f), ist })); gorulduEkle(pk.fikirler); pk.durum = pk.fikirler.length ? "tamam" : "hata"; pk.hata = pk.fikirler.length ? "" : "Fikir çıkmadı"; break; }
     catch (e) {
       // dakikalık sınıra takıldıysa biraz bekleyip kendisi tekrar dener (günlük sınırda beklemez)
       if (e.status === 429 && !/Bugünlük/.test(e.message) && deneme < 3) { pk.durum = "bekliyor"; planCiz(); await new Promise(o => setTimeout(o, 20000)); pk.durum = "yukleniyor"; planCiz(); continue; }
