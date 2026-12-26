@@ -532,6 +532,7 @@ function anaCiz() {
   clearInterval(ornekZaman); let on = Math.floor(Math.random() * ORNEK.length);
   const ornekDegis = () => { const i = $("#araIn"); if (!i) return clearInterval(ornekZaman); if (document.activeElement !== i && !i.value) i.placeholder = "ör. " + ORNEK[on++ % ORNEK.length]; };
   ornekDegis(); ornekZaman = setInterval(ornekDegis, 3200);
+  $("#araIn").oninput = e => { const q = e.target.value.trim(); if (q.length >= 8) oncedenHazirla(serbestForm(q), 1300); };
   $("#araForm").onsubmit = e => { e.preventDefault(); const q = $("#araIn").value.trim(); if (q.length < 3) { toast("Biraz daha anlat"); return; } serbestAra(q); };
 }
 
@@ -541,7 +542,8 @@ let w = Object.assign(bosForm(), oku("na-form", {}));
 let adim = 0;          // 0-6 sorular, 7 sonuçlar
 let sonuc = null;       // { istek, fikirler, filtre, sira, durum, hata }
 const ADIMLAR = 7;
-const formKaydet = () => yaz("na-form", w);
+// İlk iki adımda (sadece "kime" belliyken) hazırlanan fikirler hep değişir; "Ne için?" adımından itibaren başla
+const formKaydet = () => { yaz("na-form", w); if (sekme !== "bul" || adim >= 2) oncedenHazirla(w); };
 
 function yeniArama(on = {}) {
   w = Object.assign(bosForm(), on); adim = w.kime ? 1 : 0; sonuc = null; formKaydet(); git("bul");
@@ -636,7 +638,32 @@ function istekYap(f, haric) {
   return { kime: f.kime, yas: f.yas, cinsiyet: f.cinsiyet, gun: f.gun, butce: f.butce || "", ilgi: f.ilgi, turler: f.turler, notlar: ek,
     haric: [...new Set([...bg.slice(0, 10).map(x => x.ad), ...haric, ...(kisi?.alinan || []).map(a => a.ad), ...oku("na-gorulen", [])])].slice(0, 40) };
 }
+/* ---------- arka planda önceden hazırlama: "Fikirleri göster"e basınca hazır olsun ---------- */
+let onceki = null, onceZaman = null;
+const formAnahtar = f => JSON.stringify([f.kime, f.yas, f.cinsiyet, f.gun, f.butce, [...(f.ilgi || [])].sort(), [...(f.tarz || [])].sort(), [...(f.turler || [])].sort(), !!f.acil, (f.not || "").trim(), f.kisiId || "", f.serbest || ""]);
+function fotolariIsit(j) { for (const f of j?.fikirler || []) gorselBul(gorselSorgu(f)).then(s => { if (s) new Image().src = s.url; }); }
+function oncedenHazirla(form, gecikme = 1100) {
+  clearTimeout(onceZaman);
+  if (!form?.kime) return;
+  const kopya = JSON.parse(JSON.stringify(form));
+  onceZaman = setTimeout(() => {
+    const a = formAnahtar(kopya);
+    if (onceki && onceki.anahtar === a && !onceki.hata) return;   // zaten hazırlanıyor ya da hazır
+    const kayit = { anahtar: a };
+    kayit.promise = api("/api/hediye", istekYap(kopya, [])).then(j => { kayit.sonuc = j; fotolariIsit(j); return j; }, e => { kayit.hata = e; throw e; });
+    kayit.promise.catch(() => {});
+    onceki = kayit;
+  }, gecikme);
+}
+// Sonuçlar gösterilince "Daha fazla fikir" de arkada hazırlansın
+function sonrakiniHazirla() {
+  if (!sonuc || sonuc.durum !== "tamam" || sonuc.sonraki) return;
+  const s = sonuc, p = api("/api/hediye", istekYap(s.istek, s.fikirler.map(f => f.ad))).then(j => { fotolariIsit(j); return j; });
+  p.catch(() => {}); s.sonraki = p;
+}
+
 async function ara(dahaFazla) {
+  if (!dahaFazla) clearTimeout(onceZaman);
   if (!dahaFazla) {
     sonuc = { istek: JSON.parse(JSON.stringify(w)), fikirler: [], filtre: "", sira: "", durum: "yukleniyor" };
     const iz = { kime: w.kime, isim: w.isim, gun: w.gun, butce: w.butce, ilgi: w.ilgi.slice(0, 4), form: sonuc.istek };
@@ -646,7 +673,10 @@ async function ara(dahaFazla) {
   sonucCiz();
   const benim = sonuc;
   try {
-    const j = await api("/api/hediye", istekYap(sonuc.istek, sonuc.fikirler.map(f => f.ad)));
+    let j = null;
+    if (!dahaFazla && onceki && onceki.anahtar === formAnahtar(sonuc.istek) && !onceki.hata) { const p = onceki.promise; onceki = null; j = await p.catch(() => null); }
+    else if (dahaFazla && sonuc.sonraki) { const p = sonuc.sonraki; sonuc.sonraki = null; j = await p.catch(() => null); }
+    if (!j) j = await api("/api/hediye", istekYap(sonuc.istek, sonuc.fikirler.map(f => f.ad)));
     if (benim !== sonuc) return;
     const yeni = (j.fikirler || []).filter(f => !sonuc.fikirler.some(x => kucuk(x.ad) === kucuk(f.ad)));
     if (!yeni.length && !dahaFazla) throw new Error("Bu sefer fikir çıkmadı, bir daha dene.");
@@ -657,11 +687,13 @@ async function ara(dahaFazla) {
     if (dahaFazla) toast(e.message);
   }
   if (sekme === "bul") sonucCiz();
+  if (benim === sonuc) setTimeout(sonrakiniHazirla, 400);
 }
 
+const serbestForm = q => Object.assign(bosForm(), { kime: "Tarif edilen kişi", serbest: q.slice(0, 140), not: `Aradığım kişi ve durum: ${q.slice(0, 140)}` });
 function serbestAra(q) {
-  w = Object.assign(bosForm(), { kime: "Tarif edilen kişi", serbest: q.slice(0, 140), not: `Aradığım kişi ve durum: ${q.slice(0, 140)}` });
-  formKaydet(); git("bul"); ara(false);
+  w = serbestForm(q);
+  yaz("na-form", w); git("bul"); ara(false);
 }
 
 const gorulduEkle = l => yaz("na-gorulen", [...l.map(f => f.ad), ...oku("na-gorulen", [])].filter((x, i, a) => a.indexOf(x) === i).slice(0, 40));
@@ -972,7 +1004,7 @@ document.addEventListener("click", e => {
     case "tekrar": { const g = gecmis[+i]; if (!g) break; w = Object.assign(bosForm(), g.form); formKaydet(); git("bul"); ara(false); break; }
     case "gecmisSil": gecmis = []; kaydet(); anaCiz(); break;
     case "geri": adim = Math.max(0, adim - 1); bulCiz(); scrollTo(0, 0); break;
-    case "ileri": adim++; bulCiz(); scrollTo(0, 0); break;
+    case "ileri": adim++; if (adim >= 2) oncedenHazirla(w); bulCiz(); scrollTo(0, 0); break;
     case "adim": adim = +v; bulCiz(); scrollTo(0, 0); break;
     case "sec": {
       const deger = alan === "butce" ? v : v;
