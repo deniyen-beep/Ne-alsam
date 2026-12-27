@@ -1,7 +1,7 @@
 // Ne Alsam? — service worker
 // Uygulama kabuğunu önbelleğe alır; böylece telefona "yüklenebilir" ve internet yokken de açılır.
 // Kural: her zaman önce internetteki EN YENİ sürüm; internet yoksa son kaydedilen sürüm.
-const CACHE = "na-v17";
+const CACHE = "na-v18";
 const SHELL = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
 
 self.addEventListener("install", e => {
@@ -41,4 +41,10 @@ self.addEventListener("fetch", e => {
 self.addEventListener("notificationclick", e => {
   e.notification.close();
   e.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(l => l.length ? l[0].focus() : self.clients.openWindow("/")));
+});
+
+// Sunucudan gelen doğum günü bildirimi (uygulama kapalıyken de)
+self.addEventListener("push", e => {
+  let d = {}; try { d = e.data ? e.data.json() : {}; } catch { d = { govde: e.data ? e.data.text() : "" }; }
+  e.waitUntil(self.registration.showNotification(d.baslik || "Ne Alsam?", { body: d.govde || "", icon: "/icon-192.png", badge: "/icon-192.png", tag: "dogum-" + (d.baslik || ""), data: { url: d.url || "/" } }));
 });

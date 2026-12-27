@@ -467,7 +467,7 @@ function temaUygula() {
   $("#themeColor").content = koyu ? "#000000" : "#FFFFFF";
 }
 matchMedia("(prefers-color-scheme: dark)").addEventListener?.("change", temaUygula);
-const kaydet = () => { yaz("na-kisiler", kisiler); yaz("na-favs", favs); yaz("na-gecmis", gecmis); };
+const kaydet = () => { yaz("na-kisiler", kisiler); yaz("na-favs", favs); yaz("na-gecmis", gecmis); if (typeof pushGuncelle === "function") pushGuncelle(); };
 
 /* ---------- tarih hesapları ---------- */
 const bugun = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
@@ -1082,7 +1082,7 @@ document.addEventListener("click", e => {
     case "notPaylas": paylas($("#not").textContent); break;
     case "begenmedim": begenmedimAc(); break;
     case "sesli": sesliAra(); break;
-    case "bildirim": if (oku("na-bildirim", false) && Notification?.permission === "granted") { yaz("na-bildirim", false); toast("Hatırlatmalar kapandı"); ayarlarAc(); } else bildirimAc(); break;
+    case "bildirim": if (oku("na-bildirim", false) && Notification?.permission === "granted") { yaz("na-bildirim", false); pushKapat(); toast("Hatırlatmalar kapandı"); ayarlarAc(); } else bildirimAc(); break;
     case "begenmeSebep": begenmediKaydet(v); break;
     case "fikirPaylas": { const f = fikirAl(acik.k, acik.i); if (f) paylas(`${f.ad}${f.fiyat ? ` (${f.fiyat})` : ""}\n${f.neden || ""}\n\n${location.origin}`); break; }
     case "aldim": { const f = fikirAl(acik.k, acik.i); const kid = istekOf(acik.k, f).kisiId; const kisi = kisiler.find(x => x.id === kid); if (!f || !kisi) break;
@@ -1590,12 +1590,35 @@ async function bildirimKontrol() {
   const baslik = `${k?.ad || "Birinin"} doğum günü ${n === 0 ? "bugün" : n === 1 ? "yarın" : n + " gün sonra"}`;
   try { const reg = await navigator.serviceWorker?.ready; reg ? reg.showNotification(baslik, { body: "Ne Alsam'da ona özel fikirler hazır.", icon: "/icon-192.png", tag: "dogum" }) : new Notification(baslik); } catch {}
 }
+// Uygulama kapalıyken bildirim: telefon sunucuya abone olur; sunucuya sadece ad + gün/ay gider
+const cihazId = () => { let c = oku("na-cihaz", ""); if (!c) { c = yeniId() + yeniId(); yaz("na-cihaz", c); } return c; };
+const b64Bayt = s => { const p = "=".repeat((4 - s.length % 4) % 4), b = atob((s + p).replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(b, c => c.charCodeAt(0)); };
+const pushKisiler = () => kisiler.filter(k => k.dogum).map(k => ({ ad: k.ad, gun: k.dogum.slice(5) }));
+async function pushAbone() {
+  if (!("serviceWorker" in navigator) || !("PushManager" in window)) return "desteklenmiyor";
+  const r = await fetch("/api/bildirim").then(x => x.json()).catch(() => ({}));
+  if (!r.publicKey) return r.yok ? "kurulmamis" : "hata";
+  const reg = await navigator.serviceWorker.ready;
+  const abonelik = (await reg.pushManager.getSubscription()) || await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64Bayt(r.publicKey) });
+  const k = await fetch("/api/bildirim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ islem: "kaydet", cihaz: cihazId(), abonelik: abonelik.toJSON(), kisiler: pushKisiler() }) });
+  if (!k.ok) return "hata";
+  yaz("na-push", true); return "tamam";
+}
+let pushZaman = null;
+function pushGuncelle() { if (!oku("na-push", false)) return; clearTimeout(pushZaman); pushZaman = setTimeout(() => pushAbone().catch(() => {}), 1500); }
+async function pushKapat() {
+  yaz("na-push", false);
+  try { const reg = await navigator.serviceWorker?.ready; await (await reg?.pushManager.getSubscription())?.unsubscribe(); } catch {}
+  fetch("/api/bildirim", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ islem: "sil", cihaz: cihazId() }) }).catch(() => {});
+}
 async function bildirimAc() {
   if (!("Notification" in window)) { toast(/iphone|ipad/i.test(navigator.userAgent) ? "Önce ana ekrana ekle, sonra buradan aç" : "Bu tarayıcı bildirim desteklemiyor"); return; }
   const izin = await Notification.requestPermission();
-  if (izin === "granted") { yaz("na-bildirim", true); yaz("na-bildirim-son", ""); toast("Hatırlatmalar açık"); bildirimKontrol(); }
-  else { yaz("na-bildirim", false); toast("Bildirim izni verilmedi"); }
-  ayarlarAc();
+  if (izin !== "granted") { yaz("na-bildirim", false); toast("Bildirim izni verilmedi"); ayarlarAc(); return; }
+  yaz("na-bildirim", true); yaz("na-bildirim-son", "");
+  const sonuc = await pushAbone().catch(() => "hata");
+  toast(sonuc === "tamam" ? "Hatırlatmalar açık: uygulama kapalıyken de haber vereceğim" : sonuc === "kurulmamis" ? "Hatırlatmalar açık (şimdilik uygulamayı açınca)" : "Hatırlatmalar açık");
+  bildirimKontrol(); ayarlarAc();
 }
 
 /* ---------- ayarlar ---------- */
@@ -1607,7 +1630,7 @@ function ayarlarAc() {
     <div class="seg">${[["light","Beyaz"],["dark","Siyah"],["","Otomatik"]].map(([v, l]) => `<button data-act="tema" data-v="${v}" class="${tema === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="lead" style="font-size:13px;margin-top:8px">Otomatik: telefonun ayarına göre değişir.</p>
     <div class="list" style="margin-top:20px">
-      <button class="row" data-act="bildirim">${ic("cal")}<div class="t"><b>Doğum günü hatırlatmaları</b><small>${oku("na-bildirim", false) && "Notification" in window && Notification.permission === "granted" ? "Açık · 1 hafta kala uygulamayı açınca haber verir" : "Kapalı · açmak için dokun"}</small></div>${ic("chev").replace('class="ic"', 'class="ic chev"')}</button>
+      <button class="row" data-act="bildirim">${ic("cal")}<div class="t"><b>Doğum günü hatırlatmaları</b><small>${oku("na-bildirim", false) && "Notification" in window && Notification.permission === "granted" ? (oku("na-push", false) ? "Açık · 1 hafta, 1 gün kala ve o gün bildirim gelir" : "Açık · 1 hafta kala uygulamayı açınca haber verir") : "Kapalı · açmak için dokun"}</small></div>${ic("chev").replace('class="ic"', 'class="ic chev"')}</button>
       <button class="row" data-act="yukle">${ic("phone")}<div class="t"><b>Ana ekrana ekle</b><small>Uygulama gibi açılsın</small></div>${ic("chev").replace('class="ic"', 'class="ic chev"')}</button>
       <button class="row" data-act="hepsiniSil" style="color:var(--acc)">${ic("trash")}<div class="t"><b>Tüm verileri sil</b><small style="color:var(--sub)">Kişiler, kaydedilenler, aramalar</small></div></button>
     </div>
