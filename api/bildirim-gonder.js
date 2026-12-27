@@ -1,7 +1,7 @@
 // Her sabah Vercel Cron ile çalışır (vercel.json → crons). Doğum gününe 7 gün, 1 gün kala ve
 // günün kendisinde abone telefonlara bildirim gönderir. CRON_SECRET varsa sadece Vercel çağırabilir.
 import webpush from "web-push";
-import { depoVar, aboneler, aboneSil, vapidAnahtarlari } from "./_depo.js";
+import { depoVar, aboneler, aboneSil, vapidAnahtarlari, bugunIlkMi } from "./_depo.js";
 
 const SITE = "https://ne-alsam-sigma.vercel.app";
 const gonder = (res, kod, o) => { res.statusCode = kod; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.end(JSON.stringify(o)); };
@@ -29,6 +29,9 @@ export function mesajlar(kisiler, simdi) {
 export default async function handler(req, res) {
   if (process.env.CRON_SECRET && req.headers?.authorization !== `Bearer ${process.env.CRON_SECRET}`) return gonder(res, 401, { hata: "Yetkisiz" });
   if (!depoVar()) return gonder(res, 200, { yok: true });
+  // Dışarıdan tekrar tekrar çağrılsa bile aynı gün bildirimler yalnızca bir kez gider (Türkiye tarihi)
+  const trGun = new Date(Date.now() + 3 * 3600e3).toISOString().slice(0, 10);
+  if (!(await bugunIlkMi(trGun))) return gonder(res, 200, { atlandi: "bugün zaten gönderildi" });
   const vapid = await vapidAnahtarlari(webpush);
   webpush.setVapidDetails(`${SITE}`, vapid.publicKey, vapid.privateKey);
   let gonderilen = 0, silinen = 0;

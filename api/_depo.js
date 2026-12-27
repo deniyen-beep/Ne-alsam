@@ -97,3 +97,13 @@ export async function vapidAnahtarlari(webpush) {
   }
   return (vapidOnbellek = v);
 }
+
+// Günde bir kez çalışma kilidi: aynı gün ikinci çağrı false döner (bildirim tekrar gitmesin)
+export async function bugunIlkMi(gun) {
+  if (blobVar()) {
+    const onceki = await blobOku("na/son-gonderim.txt");
+    if (onceki === gun) return false;
+    await blobYaz("na/son-gonderim.txt", gun); return true;
+  }
+  return (await kv("SET", "na:son-gonderim:" + gun, "1", "NX", "EX", 3 * 86400)) === "OK";
+}
