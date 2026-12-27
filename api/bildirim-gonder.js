@@ -1,7 +1,7 @@
 // Her sabah Vercel Cron ile çalışır (vercel.json → crons). Doğum gününe 7 gün, 1 gün kala ve
 // günün kendisinde abone telefonlara bildirim gönderir. CRON_SECRET varsa sadece Vercel çağırabilir.
 import webpush from "web-push";
-import { depoVar, komut, vapidAnahtarlari } from "./_depo.js";
+import { depoVar, aboneler, aboneSil, vapidAnahtarlari } from "./_depo.js";
 
 const SITE = "https://ne-alsam-sigma.vercel.app";
 const gonder = (res, kod, o) => { res.statusCode = kod; res.setHeader("Content-Type", "application/json; charset=utf-8"); res.end(JSON.stringify(o)); };
@@ -31,24 +31,22 @@ export default async function handler(req, res) {
   if (!depoVar()) return gonder(res, 200, { yok: true });
   const vapid = await vapidAnahtarlari(webpush);
   webpush.setVapidDetails(`${SITE}`, vapid.publicKey, vapid.privateKey);
-  let imlec = "0", gonderilen = 0, silinen = 0, abone = 0;
-  do {
-    const [sonraki, anahtarlar] = await komut("SCAN", imlec, "MATCH", "na:abone:*", "COUNT", 200);
-    imlec = String(sonraki);
-    for (const anahtar of anahtarlar || []) {
-      abone++;
-      let kayit; try { kayit = JSON.parse(await komut("GET", anahtar)); } catch { continue; }
-      for (const m of mesajlar(kayit?.kisiler)) {
-        try {
-          await webpush.sendNotification(kayit.abonelik, JSON.stringify({ baslik: m.baslik, govde: m.govde, url: "/" }), { TTL: 12 * 3600 });
-          gonderilen++;
-        } catch (e) {
-          // Telefon aboneliği bitirmişse kaydı sil
-          if (e?.statusCode === 404 || e?.statusCode === 410) { await komut("DEL", anahtar); silinen++; break; }
-          console.error("bildirim gönderilemedi:", e?.statusCode, e?.body?.slice?.(0, 200));
-        }
+  let gonderilen = 0, silinen = 0;
+  const liste = await aboneler();
+  for (const { cihaz, kayit } of liste) {
+    // 400 gündür güncellenmeyen kayıtları temizle
+    if (Date.now() - (kayit?.guncel || 0) > 400 * 864e5) { await aboneSil(cihaz); silinen++; continue; }
+    for (const m of mesajlar(kayit?.kisiler)) {
+      try {
+        await webpush.sendNotification(kayit.abonelik, JSON.stringify({ baslik: m.baslik, govde: m.govde, url: "/" }), { TTL: 12 * 3600 });
+        gonderilen++;
+      } catch (e) {
+        // Telefon aboneliği bitirmişse kaydı sil
+        if (e?.statusCode === 404 || e?.statusCode === 410) { await aboneSil(cihaz); silinen++; break; }
+        console.error("bildirim gönderilemedi:", e?.statusCode, e?.body?.slice?.(0, 200));
       }
     }
-  } while (imlec !== "0");
+  }
+  const abone = liste.length;
   return gonder(res, 200, { abone, gonderilen, silinen });
 }
