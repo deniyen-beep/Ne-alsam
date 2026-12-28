@@ -365,6 +365,7 @@ h2.sec{font-size:20px;font-weight:800;letter-spacing:-.025em;margin:32px 0 12px}
 <div class="sheet" id="sheet"><div class="box" id="sbox"></div></div>
 <div class="toast" id="toast"></div>
 
+<script src="/en.js"></script>
 <script>
 /* ---------- yardımcılar ---------- */
 const $ = s => document.querySelector(s);
@@ -373,6 +374,36 @@ const oku = (k, v) => { try { const x = localStorage.getItem(k); return x ? JSON
 const yaz = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const toast = m => { const t = $("#toast"); t.textContent = m; t.classList.add("on"); clearTimeout(t._z); t._z = setTimeout(() => t.classList.remove("on"), 1900); };
 const kucuk = s => String(s).toLocaleLowerCase("tr");
+
+/* ---------- dil: Türkçe çizilir, İngilizce seçiliyse ekrandaki yazılar çevrilir ---------- */
+let dil = (() => { try { return JSON.parse(localStorage.getItem("na-dil") || '"tr"'); } catch { return "tr"; } })();
+if (dil !== "en" || !window.EN_SOZLUK) dil = "tr";
+document.documentElement.lang = dil;
+function enBul(s, derin = 0) {
+  if (!window.EN_SOZLUK) return null;
+  if (Object.prototype.hasOwnProperty.call(EN_SOZLUK, s)) return EN_SOZLUK[s];
+  const e = x => enBul(x, derin + 1) ?? x;
+  for (const [r, v] of EN_KALIPLAR) { const m = s.match(r); if (m) return typeof v === "function" ? v(...m, e) : s.replace(r, v); }
+  if (derin < 3 && s.includes(" · ")) { const p = s.split(" · "), c = p.map(e); if (c.some((x, i) => x !== p[i])) return c.join(" · "); }
+  if (derin < 3 && s.includes(", ")) { const p = s.split(", "), c = p.map(x => enBul(x, derin + 1)); if (c.every(x => x != null)) return c.join(", "); }
+  return null;
+}
+const T = s => dil === "en" ? (enBul(s) ?? s) : s;
+function cevirAttr(el) {
+  for (const a of ["placeholder", "aria-label"]) { const s = el.getAttribute?.(a); if (!s) continue; const en = enBul(s.trim()); if (en != null && en !== s) el.setAttribute(a, en); }
+}
+function cevir(kok) {
+  if (dil !== "en" || !kok) return;
+  if (kok.nodeType === 3) { const v = kok.nodeValue, s = v.trim(); if (s && s.length < 400 && !kok.parentElement?.closest("script,style")) { const en = enBul(s); if (en != null && en !== s) kok.nodeValue = v.replace(s, en); } return; }
+  if (kok.nodeType !== 1) return;
+  if (kok.closest?.("script,style")) return;
+  const w = document.createTreeWalker(kok, NodeFilter.SHOW_TEXT), l = []; let n;
+  while ((n = w.nextNode())) l.push(n);
+  l.forEach(cevir);
+  cevirAttr(kok); kok.querySelectorAll("[placeholder],[aria-label]").forEach(cevirAttr);
+}
+if (dil === "en") new MutationObserver(ml => { for (const m of ml) { if (m.type === "characterData") cevir(m.target); else if (m.type === "attributes") cevirAttr(m.target); else m.addedNodes.forEach(cevir); } })
+  .observe(document.documentElement, { childList: true, subtree: true, characterData: true, attributes: true, attributeFilter: ["placeholder", "aria-label"] });
 const yeniId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 const YOL = {
@@ -490,7 +521,7 @@ function yaklasanlar() {
   return l.sort((a, b) => a.tarih - b.tarih).slice(0, 8);
 }
 const kalan = n => n === 0 ? "Bugün" : n === 1 ? "Yarın" : `${n} gün kaldı`;
-const tarihYaz = d => d.toLocaleDateString("tr-TR", { day: "numeric", month: "long" });
+const tarihYaz = d => d.toLocaleDateString(dil === "en" ? "en-GB" : "tr-TR", { day: "numeric", month: "long" });
 
 /* ---------- sekmeler ---------- */
 let sekme = "home";
@@ -533,7 +564,7 @@ function anaCiz() {
     <h2 class="sec">${kisiler.length ? "Kişilerin" : "Kime alıyorsun?"}</h2>
     <div class="grid4">${hizli.map(([ad, id]) => `<button class="tile" data-act="hizli" data-v="${esc(ad)}" data-id="${id}"><div class="av" style="background:${renk(ad)}">${esc(harf(ad))}</div>${esc(ad)}</button>`).join("")}${kisiler.length ? `<button class="tile" data-act="yeni"><div class="av" style="background:var(--chip);color:var(--sub)">${ic("plus")}</div>Başkası</button>` : ""}</div>
     <h2 class="sec">Hediye rehberi</h2>
-    <div class="hscroll">${REHBER.map((r, i) => `<button class="rh" data-act="rehber" data-i="${i}"><div class="k">${r.k}</div><b>${r.ad}</b><small>${r.ozet}</small></button>`).join("")}</div>
+    <div class="hscroll">${rehberler().map((r, i) => `<button class="rh" data-act="rehber" data-i="${i}"><div class="k">${r.k}</div><b>${r.ad}</b><small>${r.ozet}</small></button>`).join("")}</div>
     <h2 class="sec">Bütçeye göre</h2>
     <div class="pills">${BUTCE.slice(0, 6).map(([v, l]) => `<button class="pill" data-act="butceIle" data-v="${v}">${l}</button>`).join("")}</div>
     ${gecmis.length ? `<h2 class="sec">Son aramaların <button data-act="gecmisSil">Temizle</button></h2>
@@ -645,7 +676,7 @@ function istekYap(f, haric) {
     f.acil ? "Çok acil: kargo beklemeden, bugün bir mağazadan bulunabilecek şeyler öner." : "",
     f.not.trim()
   ].filter(Boolean).join(" ").slice(0, 300);
-  return { kime: f.kime, yas: f.yas, cinsiyet: f.cinsiyet, gun: f.gun, butce: f.butce || "", ilgi: f.ilgi, turler: f.turler, notlar: ek,
+  return { dil, kime: f.kime, yas: f.yas, cinsiyet: f.cinsiyet, gun: f.gun, butce: f.butce || "", ilgi: f.ilgi, turler: f.turler, notlar: ek,
     haric: [...new Set([...bg.slice(0, 10).map(x => x.ad), ...haric, ...(kisi?.alinan || []).map(a => a.ad), ...oku("na-gorulen", [])])].slice(0, 40) };
 }
 /* ---------- arka planda önceden hazırlama: "Fikirleri göster"e basınca hazır olsun ---------- */
@@ -963,7 +994,7 @@ function kartCiz(metin) {
 async function notYaz() {
   const no = ++kartNo; const el = () => $("#not");
   if (el()) el().innerHTML = '<div class="skel" style="height:70px;margin:0"></div>';
-  try { const j = await api("/api/kart", { ...kartHedef, ton }); if (no === kartNo && el()) el().textContent = j.mesaj; }
+  try { const j = await api("/api/kart", { ...kartHedef, ton, dil }); if (no === kartNo && el()) el().textContent = j.mesaj; }
   catch (e) { if (no === kartNo && el()) el().innerHTML = `<span style="color:var(--acc);font-size:15px">${esc(e.message)}</span>`; }
 }
 
@@ -1068,7 +1099,7 @@ document.addEventListener("click", e => {
     case "ara": if (!w.kime) { adim = 0; bulCiz(); toast("Önce kime alacağını seç"); break; } ara(false); scrollTo(0, 0); break;
     case "daha": ara(true); break;
     case "filtre": sonuc.filtre = v; sonucCiz(); break;
-    case "listePaylas": if (sonuc?.fikirler.length) paylas(`${etiketYap(sonuc.istek)} için hediye fikirleri:\n\n` + sonuc.fikirler.map((f, n) => `${n + 1}. ${f.ad}${f.fiyat ? ` (${f.fiyat})` : ""}`).join("\n") + `\n\n${location.origin}`); break;
+    case "listePaylas": if (sonuc?.fikirler.length) paylas((dil === "en" ? `Gift ideas for ${T(etiketYap(sonuc.istek))}:\n\n` : `${etiketYap(sonuc.istek)} için hediye fikirleri:\n\n`) + sonuc.fikirler.map((f, n) => `${n + 1}. ${f.ad}${f.fiyat ? ` (${f.fiyat})` : ""}`).join("\n") + `\n\n${location.origin}`); break;
     case "detay": detayAc(k, +i); break;
     case "fav": { const f = fikirAl(k, +i); if (!f) break; favDegis(f, istekOf(k, f)); ciz(); if (k === "z") surprizSonuc(); if (k === "p") planCiz(); break; }
     case "favD": { const f = fikirAl(acik.k, acik.i); if (!f) break; const a = { ...acik }; favDegis(f, istekOf(a.k, f));
@@ -1082,6 +1113,7 @@ document.addEventListener("click", e => {
     case "notPaylas": paylas($("#not").textContent); break;
     case "begenmedim": begenmedimAc(); break;
     case "sesli": sesliAra(); break;
+    case "dil": if (v !== dil) { yaz("na-dil", v); location.reload(); } break;
     case "bildirim": if (oku("na-bildirim", false) && Notification?.permission === "granted") { yaz("na-bildirim", false); pushKapat(); toast("Hatırlatmalar kapandı"); ayarlarAc(); } else bildirimAc(); break;
     case "begenmeSebep": begenmediKaydet(v); break;
     case "fikirPaylas": { const f = fikirAl(acik.k, acik.i); if (f) paylas(`${f.ad}${f.fiyat ? ` (${f.fiyat})` : ""}\n${f.neden || ""}\n\n${location.origin}`); break; }
@@ -1109,7 +1141,7 @@ document.addEventListener("click", e => {
     case "listemeEkle": { const f = fikirAl(acik.k, acik.i); if (!f) break; if (istekListem.some(x => kucuk(x.ad) === kucuk(f.ad))) { toast("Zaten listende"); break; }
       istekListem.unshift({ id: yeniId(), ad: f.ad, fiyat: f.fiyat || "", link: linkler(f)[0][3], not: "", emoji: f.emoji || "🎁" }); yaz("na-istek", istekListem); sekmeCiz(); toast("İstek listene eklendi"); break; }
     case "wlAl": wlIsaretle(+i); break;
-    case "wlHaber": paylas(`${wlVeri.a ? wlVeri.a + " için " : ""}"${wlVeri.i[+i][0]}" hediyesini ben alıyorum, siz başka bir şey seçin.`); break;
+    case "wlHaber": paylas(dil === "en" ? `I'm getting "${wlVeri.i[+i][0]}"${wlVeri.a ? " for " + wlVeri.a : ""}, please pick something else.` : `${wlVeri.a ? wlVeri.a + " için " : ""}"${wlVeri.i[+i][0]}" hediyesini ben alıyorum, siz başka bir şey seçin.`); break;
     case "wlKaydet": wlKaydet(); break;
     case "kartGorsel": kartGorsel(); break;
     case "kartIndir": kartDosyaPaylas(false); break;
@@ -1138,7 +1170,7 @@ document.addEventListener("click", e => {
     case "ayarlar": ayarlarAc(); break;
     case "tema": tema = v; yaz("na-tema", v); temaUygula(); b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); break;
     case "adKaydet": kullanici = $("#ayAd").value.trim().slice(0, 24); yaz("na-ad", kullanici); sheetKapat(); toast("Kaydedildi"); ciz(); break;
-    case "hepsiniSil": if (confirm("Kişiler, kaydedilenler ve aramalar silinsin mi? Bu geri alınamaz.")) { ["na-kisiler","na-favs","na-gecmis","na-form","na-ad","na-tanitim"].forEach(x => { try { localStorage.removeItem(x); } catch {} }); location.reload(); } break;
+    case "hepsiniSil": if (confirm(T("Kişiler, kaydedilenler ve aramalar silinsin mi? Bu geri alınamaz."))) { ["na-kisiler","na-favs","na-gecmis","na-form","na-ad","na-tanitim"].forEach(x => { try { localStorage.removeItem(x); } catch {} }); location.reload(); } break;
     case "tanitIleri": tanitAdim(+v); break;
     case "tanitBitir": { const a = $("#tAd")?.value.trim(); if (a) { kullanici = a.slice(0, 24); yaz("na-ad", kullanici); } yaz("na-tanitim", true); const el = $("#tanit"); el.style.transition = "opacity .3s"; el.style.opacity = 0; setTimeout(() => el.remove(), 300); ciz(); break; }
     case "kisiForm": kisiFormAc(id); break;
@@ -1152,7 +1184,7 @@ document.addEventListener("click", e => {
       kaydet(); sheetKapat(); toast("Kaydedildi"); ciz(); break; }
     case "kisiDetay": kisiDetayAc(id); break;
     case "kisiAra": { const kisi = kisiler.find(x => x.id === id); sheetKapat(); if (kisi) { yeniArama(kisidenForm(kisi)); adim = 2; bulCiz(); } break; }
-    case "kisiSil": { const kisi = kisiler.find(x => x.id === id); if (kisi && confirm(`${kisi.ad} silinsin mi?`)) { kisiler = kisiler.filter(x => x.id !== id); kaydet(); sheetKapat(); ciz(); } break; }
+    case "kisiSil": { const kisi = kisiler.find(x => x.id === id); if (kisi && confirm(T(`${kisi.ad} silinsin mi?`))) { kisiler = kisiler.filter(x => x.id !== id); kaydet(); sheetKapat(); ciz(); } break; }
     case "alinanSil": { const kisi = kisiler.find(x => x.id === id); if (kisi) { kisi.alinan.splice(+i, 1); kaydet(); kisiDetayAc(id); } break; }
   }
 });
@@ -1190,7 +1222,8 @@ const REHBER = [
     <li>Onunla en güzel anın neydi? Hediyeyi o ana bağlayabilir misin?</li></ul>
     <p>Cevaplarını <b>Hediye bul</b>'un son adımındaki nota yaz; fikirler çok daha isabetli olur. Emin olamıyorsan ona bir <b>Gizli anket</b> gönder.</p>` }
 ];
-function rehberAc(i) { const r = REHBER[i]; sheetAc(`<div class="shead"><h3>${r.ad}</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div><div class="art">${r.m}</div><button class="btn" style="margin-top:18px" data-act="yeni">${ic("gift")}Hediye bul</button>`); }
+const rehberler = () => dil === "en" && window.REHBER_EN ? REHBER_EN : REHBER;
+function rehberAc(i) { const r = rehberler()[i]; sheetAc(`<div class="shead"><h3>${r.ad}</h3><button class="iconbtn" data-act="kapat" aria-label="Kapat">${ic("close")}</button></div><div class="art">${r.m}</div><button class="btn" style="margin-top:18px" data-act="yeni">${ic("gift")}Hediye bul</button>`); }
 
 /* ---------- takvime ekle (.ics, bu sitenin kendi sunucusu üretir) ---------- */
 function icsIndir(liste) {
@@ -1231,7 +1264,7 @@ function istekKaydet(id) {
 function istekPaylas() {
   if (!istekListem.length) { toast("Önce listene bir şey ekle"); return; }
   const url = location.origin + "/#liste=" + b64e({ a: kullanici, i: istekListem.slice(0, 25).map(x => [x.ad, x.fiyat || "", x.link || "", x.not || "", x.emoji || ""]) });
-  paylas(`İstek listem\nBana hediye alacaksan buradan bakabilirsin:\n${url}`);
+  paylas(dil === "en" ? `My wishlist\nIf you're getting me a gift, you can look here:\n${url}` : `İstek listem\nBana hediye alacaksan buradan bakabilirsin:\n${url}`);
 }
 // paylaşılan listeyi açan kişi
 let wlVeri = null;
@@ -1293,7 +1326,7 @@ async function kartGorsel() {
   if (img.naturalWidth) { const s = 210, lx = (W - s) / 2, ly = 140; x.save(); x.beginPath(); x.roundRect ? x.roundRect(lx, ly, s, s, 48) : x.rect(lx, ly, s, s); x.clip(); x.drawImage(img, lx, ly, s, s); x.restore(); }
   const yazi = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif";
   x.textAlign = "center"; x.fillStyle = "#F6C35B"; x.font = `800 32px ${yazi}`; try { x.letterSpacing = "5px"; } catch {}
-  x.fillText((kartHedef.isim ? kartHedef.isim + " için" : "Sana bir notum var").toLocaleUpperCase("tr"), W / 2, 450); try { x.letterSpacing = "0px"; } catch {}
+  x.fillText((kartHedef.isim ? (dil === "en" ? "For " + kartHedef.isim : kartHedef.isim + " için") : T("Sana bir notum var")).toLocaleUpperCase(dil === "en" ? "en" : "tr"), W / 2, 450); try { x.letterSpacing = "0px"; } catch {}
   const sar = fs => { x.font = `600 ${fs}px ${yazi}`; const l = []; for (const p of metin.split("\n")) { let s = ""; for (const k of p.split(" ")) { const d = s ? s + " " + k : k; if (x.measureText(d).width > 840 && s) { l.push(s); s = k; } else s = d; } l.push(s); } return l; };
   let fs = 62, l; while ((l = sar(fs)).length * fs * 1.38 > 600 && fs > 30) fs -= 4;
   x.fillStyle = "#FFFFFF"; const bas = 520 + (620 - l.length * fs * 1.38) / 2 + fs;
@@ -1477,7 +1510,7 @@ function anketGonder() {
   const id = yeniId(), kisiId = $("#anKisi").value;
   const l = oku("na-anketler", []); l.unshift({ id, ad, kisiId, tarih: Date.now() }); yaz("na-anketler", l.slice(0, 30));
   const url = location.origin + "/#anket=" + b64e({ id, k: ad.slice(0, 24), g: kullanici });
-  paylas(`${ad}, sana 1 dakikalık bir test buldum: Ne tarz birisin? Çöz, sonucunu bana gönder!\n${url}`);
+  paylas(dil === "en" ? `${ad}, I found a 1-minute quiz for you: What's your style? Take it and send me your result!\n${url}` : `${ad}, sana 1 dakikalık bir test buldum: Ne tarz birisin? Çöz, sonucunu bana gönder!\n${url}`);
 }
 function anketCoz(veri) { anketDurum = { ...veri, n: 0, c: [] }; anketCiz(); }
 function anketCiz() {
@@ -1501,7 +1534,7 @@ function anketCevapla(i) { anketDurum.c.push(i); anketDurum.n++; setTimeout(anke
 function anketSonucGonder() {
   const a = anketDurum, s = anketSonuc(a.c);
   const url = location.origin + "/#cevap=" + b64e({ id: a.id, k: a.k, c: a.c });
-  paylas(`Testi çözdüm: ${s.tip} çıktım!\n${url}`);
+  paylas(dil === "en" ? `I took the quiz: I'm a ${T(s.tip)}!\n${url}` : `Testi çözdüm: ${s.tip} çıktım!\n${url}`);
 }
 let cevapVeri = null;
 function cevapAl(veri) {
@@ -1543,7 +1576,7 @@ function sesliAra() {
   if (!SES) return;
   if (dinleyici) { dinleyici.stop(); return; }   // ikinci dokunuş: dinlemeyi bitir
   const r = new SES(), giris = $("#araIn"), mik = $("#mik"), eskiIpucu = giris.placeholder;
-  r.lang = "tr-TR"; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
+  r.lang = dil === "en" ? "en-US" : "tr-TR"; r.interimResults = true; r.maxAlternatives = 1; r.continuous = false;
   let metin = "", hata = "";
   r.onstart = () => { mik?.classList.add("dinliyor"); giris.value = ""; giris.placeholder = "Dinliyorum… kime ne alacağını söyle"; if (navigator.vibrate) try { navigator.vibrate(10); } catch {} };
   r.onresult = e => { metin = [...e.results].map(x => x[0].transcript).join(" ").trim(); giris.value = metin; if (metin.length >= 8) oncedenHazirla(serbestForm(metin), 300); };
@@ -1631,6 +1664,8 @@ function ayarlarAc() {
     <label class="f">Görünüm</label>
     <div class="seg">${[["light","Beyaz"],["dark","Siyah"],["","Otomatik"]].map(([v, l]) => `<button data-act="tema" data-v="${v}" class="${tema === v ? "on" : ""}">${l}</button>`).join("")}</div>
     <p class="lead" style="font-size:13px;margin-top:8px">Otomatik: telefonun ayarına göre değişir.</p>
+    <label class="f">Dil / Language</label>
+    <div class="seg"><button data-act="dil" data-v="tr" class="${dil === "tr" ? "on" : ""}" data-ceviri-yok>Türkçe</button><button data-act="dil" data-v="en" class="${dil === "en" ? "on" : ""}">English</button></div>
     <div class="list" style="margin-top:20px">
       <button class="row" data-act="bildirim">${ic("cal")}<div class="t"><b>Doğum günü hatırlatmaları</b><small>${oku("na-bildirim", false) && "Notification" in window && Notification.permission === "granted" ? (oku("na-push", false) ? "Açık · 1 hafta, 1 gün kala ve o gün bildirim gelir" : "Açık · 1 hafta kala uygulamayı açınca haber verir") : "Kapalı · açmak için dokun"}</small></div>${ic("chev").replace('class="ic"', 'class="ic chev"')}</button>
       <button class="row" data-act="yukle">${ic("phone")}<div class="t"><b>Ana ekrana ekle</b><small>Uygulama gibi açılsın</small></div>${ic("chev").replace('class="ic"', 'class="ic chev"')}</button>
