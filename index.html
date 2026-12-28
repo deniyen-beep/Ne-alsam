@@ -426,22 +426,22 @@ const ILGI = {
 const TARZ = ["Pratik","Romantik","Eğlenceli","Şık","Kişiye özel","Doğa dostu","Teknolojik","Nostaljik","Rahatlatıcı"];
 const TUR = [["ürün","Ürün"],["deneyim","Deneyim"],["kendin yap","Kendin yap"]];
 const KOLEKSIYON = [
-  { ad: "Kahve tutkunlarına", alt: "Demlemeden fincana", ic: "cup", r: ["#6B4226","#B07A4F"], f: { ilgi: ["Kahve"] } },
-  { ad: "Son dakika", alt: "Bugün bulunabilecekler", ic: "clock", r: ["#C0392B","#E8735A"], f: { acil: true } },
-  { ad: "Oyunculara", alt: "Konsol, PC, kutu oyunu", ic: "pad", r: ["#4B2BB3","#8A63F2"], f: { ilgi: ["Video oyunları","Kutu oyunları"] } },
-  { ad: "Kitap kurtlarına", alt: "Sayfalar arasında", ic: "book", r: ["#1F5E4A","#3E9A78"], f: { ilgi: ["Kitap"] } },
-  { ad: "300 ₺ altı", alt: "Az bütçe, çok anlam", ic: "tag", r: ["#1E4FB8","#4D86F0"], f: { butce: "300" } },
-  { ad: "Deneyim hediyeleri", alt: "Eşya değil, anı", ic: "ticket", r: ["#A2306B","#E25C9E"], f: { turler: ["deneyim"] } },
-  { ad: "Doğa ve kamp", alt: "Dışarıyı sevenlere", ic: "tent", r: ["#3C5A1E","#7A9E3C"], f: { ilgi: ["Kamp","Doğa yürüyüşü"] } },
-  { ad: "Kendine iyi bak", alt: "Bakım ve rahatlama", ic: "leaf", r: ["#2D6E7E","#56AFC2"], f: { ilgi: ["Cilt bakımı"], tarz: ["Rahatlatıcı"] } },
-  { ad: "DJ ve müzik", alt: "Setini kuranlara", ic: "music", r: ["#111827","#7C3AED"], f: { ilgi: ["Müzik"], not: "DJ'lik, müzik prodüksiyonu ve ses ekipmanlarıyla ilgileniyor." } },
-  { ad: "Anime ve manga", alt: "Otaku ruhuna", ic: "spark", r: ["#BE185D","#F472B6"], f: { ilgi: ["Anime"] } },
-  { ad: "Futbol tutkunları", alt: "Tribünden sahaya", ic: "ball", r: ["#065F46","#10B981"], f: { ilgi: ["Futbol"] } },
-  { ad: "Yeni eve taşınanlara", alt: "İlk günün kurtarıcıları", ic: "home", r: ["#9A3412","#F97316"], f: { gun: "Yeni ev" } },
-  { ad: "Romantik sürprizler", alt: "Kalbi hızlandıranlar", ic: "heart", r: ["#9F1239","#F43F5E"], f: { kime: "Sevgili", tarz: ["Romantik"] } },
-  { ad: "Fotoğraf sevenlere", alt: "Anı yakalayanlar", ic: "camera", r: ["#334155","#64748B"], f: { ilgi: ["Fotoğraf"] } },
-  { ad: "Her şeyi olanlara", alt: "En zor kişiler için", ic: "quest", r: ["#3730A3","#6366F1"], f: { tarz: ["Kişiye özel"], not: "Bu kişinin her şeyi var; çok sıra dışı, beklenmedik fikirler lazım." } },
-  { ad: "Teknoloji meraklıları", alt: "Gadget sevenler", ic: "phone", r: ["#0F172A","#0EA5E9"], f: { ilgi: ["Teknoloji"], tarz: ["Teknolojik"] } }
+  { ad: "Kahve tutkunlarına", tarif: "Kahve tutkunu biri için kahveyle ilgili hediyeler: kahve makinesi, kahve öğütücü, french press, V60 demleme seti, nitelikli kahve çekirdeği, termos kupa gibi.", alt: "Demlemeden fincana", ic: "cup", r: ["#6B4226","#B07A4F"], f: { ilgi: ["Kahve"] } },
+  { ad: "Son dakika", tarif: "Bugün bir mağazadan hemen alınabilecek, kargo beklemeyen, herkesin seveceği hediyeler.", alt: "Bugün bulunabilecekler", ic: "clock", r: ["#C0392B","#E8735A"], f: { acil: true } },
+  { ad: "Oyunculara", tarif: "Oyun seven biri için: oyun kolu, oyuncu kulaklığı, mekanik klavye, oyuncu mouse'u, dijital oyun kartı, kutu oyunu gibi.", alt: "Konsol, PC, kutu oyunu", ic: "pad", r: ["#4B2BB3","#8A63F2"], f: { ilgi: ["Video oyunları","Kutu oyunları"] } },
+  { ad: "Kitap kurtlarına", tarif: "Kitap seven biri için: çok satan romanlar, kitap seti, e-kitap okuyucu, okuma lambası, şık kitap ayracı gibi.", alt: "Sayfalar arasında", ic: "book", r: ["#1F5E4A","#3E9A78"], f: { ilgi: ["Kitap"] } },
+  { ad: "300 ₺ altı", tarif: "300 TL'ye kadar, ucuz görünmeyen ve herkesin seveceği hediyeler.", alt: "Az bütçe, çok anlam", ic: "tag", r: ["#1E4FB8","#4D86F0"], f: { butce: "300" } },
+  { ad: "Deneyim hediyeleri", tarif: "Eşya yerine yaşanacak deneyimler: konser, tiyatro, spa, tadım, kurs, kısa bir kaçamak gibi.", alt: "Eşya değil, anı", ic: "ticket", r: ["#A2306B","#E25C9E"], f: { turler: ["deneyim"] } },
+  { ad: "Doğa ve kamp", tarif: "Kamp ve doğa seven biri için: kamp sandalyesi, kafa lambası, uyku tulumu, termos, kamp ocağı, çok amaçlı çakı gibi.", alt: "Dışarıyı sevenlere", ic: "tent", r: ["#3C5A1E","#7A9E3C"], f: { ilgi: ["Kamp","Doğa yürüyüşü"] } },
+  { ad: "Kendine iyi bak", tarif: "Bakım ve rahatlama hediyeleri: cilt bakım seti, parfüm, masaj aleti, aromaterapi difüzörü, kaliteli bornoz gibi.", alt: "Bakım ve rahatlama", ic: "leaf", r: ["#2D6E7E","#56AFC2"], f: { ilgi: ["Cilt bakımı"], tarz: ["Rahatlatıcı"] } },
+  { ad: "DJ ve müzik", tarif: "DJ ve müzik seven biri için: DJ kontrol cihazı, stüdyo kulaklığı, bluetooth hoparlör, pikap (plak çalar), mikrofon gibi.", alt: "Setini kuranlara", ic: "music", r: ["#111827","#7C3AED"], f: { ilgi: ["Müzik"], not: "DJ'lik, müzik prodüksiyonu ve ses ekipmanlarıyla ilgileniyor." } },
+  { ad: "Anime ve manga", tarif: "Anime seven biri için: manga seti, anime figürü, anime temalı kıyafet, poster, Japon atıştırmalık kutusu gibi.", alt: "Otaku ruhuna", ic: "spark", r: ["#BE185D","#F472B6"], f: { ilgi: ["Anime"] } },
+  { ad: "Futbol tutkunları", tarif: "Futbol seven biri için futbolla ilgili ürünler: krampon, kaleci eldiveni, takım forması, şort, maç topu, tekmelik gibi.", alt: "Tribünden sahaya", ic: "ball", r: ["#065F46","#10B981"], f: { ilgi: ["Futbol"] } },
+  { ad: "Yeni eve taşınanlara", tarif: "Yeni eve taşınan biri için: kahve makinesi, nevresim takımı, tencere seti, robot süpürge, saksı bitkisi, şık aydınlatma gibi.", alt: "İlk günün kurtarıcıları", ic: "home", r: ["#9A3412","#F97316"], f: { gun: "Yeni ev" } },
+  { ad: "Romantik sürprizler", tarif: "Sevgili için romantik hediyeler: takı, parfüm, fotoğraf albümü, birlikte bir akşam yemeği, çiçek gibi.", alt: "Kalbi hızlandıranlar", ic: "heart", r: ["#9F1239","#F43F5E"], f: { kime: "Sevgili", tarz: ["Romantik"] } },
+  { ad: "Fotoğraf sevenlere", tarif: "Fotoğraf seven biri için: anlık fotoğraf makinesi, tripod, kamera çantası, fotoğraf yazıcısı, lens filtresi gibi.", alt: "Anı yakalayanlar", ic: "camera", r: ["#334155","#64748B"], f: { ilgi: ["Fotoğraf"] } },
+  { ad: "Her şeyi olanlara", tarif: "Her şeyi olan biri için: kaliteli, şık, herkesin severek kullanacağı ürünler ya da unutulmaz deneyimler.", alt: "En zor kişiler için", ic: "quest", r: ["#3730A3","#6366F1"], f: { tarz: ["Kişiye özel"], not: "Bu kişinin her şeyi var; çok sıra dışı, beklenmedik fikirler lazım." } },
+  { ad: "Teknoloji meraklıları", tarif: "Teknoloji seven biri için: kablosuz kulaklık, akıllı saat, tablet, telefon, powerbank, bluetooth hoparlör, oyun konsolu gibi.", alt: "Gadget sevenler", ic: "phone", r: ["#0F172A","#0EA5E9"], f: { ilgi: ["Teknoloji"], tarz: ["Teknolojik"] } }
 ];
 // Koleksiyonların sırası her gün değişsin
 function gununSirasi(l) { let s = Math.floor(Date.now() / 864e5); const a = l.map((x, i) => [x, i]); for (let i = a.length - 1; i > 0; i--) { s = (s * 9301 + 49297) % 233280; const j = Math.floor(s / 233280 * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
@@ -868,16 +868,16 @@ function fiyatAraligi(metin) {
 // ara: arama sonucuna gider (adres biçimi bilinen mağazalar); ana: mağazanın ana sayfası
 const MAGAZA = {
   pioneer:   { ad: "Pioneer DJ", h: "P", r: "#1A1A1A", ana: "https://www.pioneerdj.com/" },
-  thomann:   { ad: "Thomann", h: "T", r: "#1F6FB2", ara: q => `https://www.thomann.de/tr/search_dir.html?sw=${q}` },
-  mediamarkt:{ ad: "MediaMarkt", h: "M", r: "#DF0000", ara: q => `https://www.mediamarkt.com.tr/tr/search.html?query=${q}` },
-  teknosa:   { ad: "Teknosa", h: "T", r: "#0B4EA2", ara: q => `https://www.teknosa.com/arama/?s=${q}` },
-  vatan:     { ad: "Vatan", h: "V", r: "#E30613", ara: q => `https://www.vatanbilgisayar.com/arama/${q}/` },
+  thomann:   { ad: "Thomann", h: "T", r: "#1F6FB2", ana: "https://www.thomann.de/tr/" },
+  mediamarkt:{ ad: "MediaMarkt", h: "M", r: "#DF0000", ana: "https://www.mediamarkt.com.tr/" },
+  teknosa:   { ad: "Teknosa", h: "T", r: "#0B4EA2", ana: "https://www.teknosa.com/" },
+  vatan:     { ad: "Vatan", h: "V", r: "#E30613", ana: "https://www.vatanbilgisayar.com/" },
   apple:     { ad: "Apple", h: "", r: "#111111", ara: q => `https://www.apple.com/tr/search/${q}` },
   ps:        { ad: "PlayStation Store", h: "P", r: "#003791", ara: q => `https://store.playstation.com/tr-tr/search/${q}` },
   steam:     { ad: "Steam", h: "S", r: "#1B2838", ara: q => `https://store.steampowered.com/search/?term=${q}` },
   dr:        { ad: "D&R", h: "D", r: "#E2001A", ara: q => `https://www.dr.com.tr/search?q=${q}` },
-  kitapyurdu:{ ad: "Kitapyurdu", h: "K", r: "#F28C00", ara: q => `https://www.kitapyurdu.com/index.php?route=product/search&filter_name=${q}` },
-  decathlon: { ad: "Decathlon", h: "D", r: "#0082C3", ara: q => `https://www.decathlon.com.tr/search?Ntt=${q}` },
+  kitapyurdu:{ ad: "Kitapyurdu", h: "K", r: "#F28C00", ana: "https://www.kitapyurdu.com/" },
+  decathlon: { ad: "Decathlon", h: "D", r: "#0082C3", ana: "https://www.decathlon.com.tr/" },
   nike:      { ad: "Nike", h: "N", r: "#111111", ara: q => `https://www.nike.com/tr/w?q=${q}` },
   sephora:   { ad: "Sephora", h: "S", r: "#000000", ana: "https://www.sephora.com.tr/" },
   gratis:    { ad: "Gratis", h: "G", r: "#E5007E", ana: "https://www.gratis.com/" },
@@ -932,7 +932,7 @@ function detayAc(k, i) {
     ${f.dokunus ? `<div class="tip"><b>Küçük bir dokunuş</b>${esc(f.dokunus)}</div>` : ""}
     ${uz.l.length ? `<a class="btn" style="text-decoration:none;margin-bottom:10px" href="${uz.l[0].url}" target="_blank" rel="noopener">${ic("link")}${esc(uz.l[0].ad)} sitesinde bul</a>
     <div class="grp" style="margin-top:6px">${esc(uz.baslik)} için mağazalar</div>
-    <div class="shops">${uz.l.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><i style="background:${s.r}">${s.h || ""}</i><span style="flex:1;min-width:0">${esc(s.ad)}<small style="display:block;color:var(--sub);font-size:11px;font-weight:500">${s.ana ? "Sitede bul" : "Bu ürünü ara"}</small></span></a>`).join("")}</div>` : ""}
+    <div class="shops">${uz.l.map(s => `<a href="${s.url}" target="_blank" rel="noopener"><i style="background:${s.r}">${s.h || ""}</i><span style="flex:1;min-width:0">${esc(s.ad)}<small style="display:block;color:var(--sub);font-size:11px;font-weight:500">Bu ürünü bul</small></span></a>`).join("")}</div>` : ""}
     <div class="grp" style="margin-top:${uz.l.length ? 4 : 0}px">${uz.l.length ? "Diğer yerler" : f.tur === "ürün" ? "Nereden alınır" : "Bir göz at"}</div>
     <div class="shops">${linkler(f).map(([a, h, c, u]) => `<a href="${u}" target="_blank" rel="noopener"><i style="background:${c}">${h}</i>${a}</a>`).join("")}</div>
     <div class="acts">
@@ -1132,7 +1132,9 @@ document.addEventListener("click", e => {
     case "anketSonucGonder": anketSonucGonder(); break;
     case "cevapKaydet": cevapKaydet(false); break;
     case "cevapAra": cevapKaydet(true); break;
-    case "koleksiyon": { const c = KOLEKSIYON[+i]; yeniArama(JSON.parse(JSON.stringify(c.f))); break; }
+    case "koleksiyon": { const c = KOLEKSIYON[+i];
+      w = Object.assign(bosForm(), JSON.parse(JSON.stringify(c.f)), { kime: c.f.kime || "Tarif edilen kişi", serbest: c.ad, not: c.tarif });
+      yaz("na-form", w); git("bul"); ara(false); break; }
     case "ayarlar": ayarlarAc(); break;
     case "tema": tema = v; yaz("na-tema", v); temaUygula(); b.parentElement.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); break;
     case "adKaydet": kullanici = $("#ayAd").value.trim().slice(0, 24); yaz("na-ad", kullanici); sheetKapat(); toast("Kaydedildi"); ciz(); break;

@@ -66,6 +66,16 @@ const esit = (a, b, m) => { if (a !== b) throw new Error(`${m}: beklenen ${b}, g
     const url = await p.evaluate(() => location.origin + "/#liste=" + b64e({ a: "Deniz", i: [["Kulaklık", "1.500 ₺", "", "", "🎧"]] }));
     const p2 = await c.newPage(); await p2.goto(url); await p2.waitForSelector("#wlEkran"); esit(await p2.locator("#wlEkran .item").count(), 1, "liste öğesi"); await p2.close();
   });
+  await adim("Koleksiyona dokununca soru sormadan doğrudan sonuç gelir", async () => {
+    let not = "";
+    await p.unroute("**/api/hediye");
+    await p.route("**/api/hediye", r => { not = JSON.parse(r.request().postData()).notlar || ""; r.fulfill({ contentType: "application/json", body: JSON.stringify(FIKIRLER) }); });
+    await p.click(".tabbar button[data-v=home]");
+    await p.evaluate(() => { const b = [...document.querySelectorAll(".coll")].find(x => x.textContent.includes("Futbol")); b.click(); });
+    await p.waitForSelector("#v-bul .item");
+    esit(not.includes("krampon"), true, "futbol tarifi gönderildi");
+    esit(await p.locator("#v-bul .step").count(), 0, "soru adımı yok");
+  });
   await adim("Sayfa yana taşmıyor", async () => esit(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true, "genişlik"));
   await adim("Sayfada JavaScript hatası yok", async () => esit(hatalar.length, 0, "hatalar: " + hatalar.join(" | ")));
   await b.close();

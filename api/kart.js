@@ -8,6 +8,7 @@ const TONLAR = {
   "şiirsel": "şiirsel, 4 dizelik kafiyeli bir dörtlük"
 };
 
+// Ne Alsam? uygulamasının kart notu servisi
 export default async function handler(req, res) {
   if (req.method !== "POST") return res.status(405).json({ hata: "Sadece POST isteği kabul edilir." });
   if (!process.env.GEMINI_API_KEY) return res.status(500).json({ hata: "Sunucuda GEMINI_API_KEY ayarlanmamış." });
@@ -21,6 +22,7 @@ export default async function handler(req, res) {
   if (sinir) return res.status(429).json({ hata: sinir });
 
   const ton = TONLAR[b.ton] ? b.ton : "duygusal";
+  const ingilizce = b.dil === "en";
   const isim = temizMetin(b.isim, 30);
   const gun = temizMetin(b.gun, 40);
 
@@ -29,7 +31,7 @@ Kime: ${kime}${isim ? ` (adı: ${isim})` : ""}.
 ${gun ? `Vesile: ${gun}.` : ""}
 Hediye: ${hediye}.
 Ton: ${TONLAR[ton]}.
-Kurallar: Türkçe yaz, samimi ol, en fazla 60 kelime. Hediyeye ince bir göndermede bulun ama hediyenin adını aynen tekrarlama. Başlık, tırnak işareti ya da açıklama ekleme, sadece kart metnini yaz. İmza yazma.`;
+Kurallar: ${ingilizce ? "İngilizce yaz" : "Türkçe yaz"}, samimi ol, en fazla 60 kelime. Hediyeye ince bir göndermede bulun ama hediyenin adını aynen tekrarlama. Başlık, tırnak işareti ya da açıklama ekleme, sadece kart metnini yaz. İmza yazma.`;
 
   try {
     const mesaj = await gemini({ parts: [{ text: prompt }], json: false, temperature: 1.0, maxTokens: 400 });
